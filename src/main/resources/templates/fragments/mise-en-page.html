@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="tete(titre)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${titre} + ' – StageFlow Lite'">StageFlow Lite</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+
+<th:block th:fragment="entete">
+    <a class="lien-evitement" href="#contenu">Aller au contenu principal</a>
+    <header class="entete">
+        <div class="entete-interne">
+            <a class="marque" th:href="@{/}">StageFlow <span>Lite</span></a>
+            <nav aria-label="Navigation principale" sec:authorize="isAuthenticated()">
+                <ul class="menu">
+                    <th:block sec:authorize="hasRole('ETUDIANT')">
+                        <li><a th:href="@{/etudiant/offres}">Offres de ma filière</a></li>
+                        <li><a th:href="@{/etudiant/candidatures}">Mes candidatures</a></li>
+                    </th:block>
+                    <th:block sec:authorize="hasRole('TUTEUR')">
+                        <li><a th:href="@{/tuteur/offres}">Offres de l'entreprise</a></li>
+                        <li><a th:href="@{/tuteur/offres/nouvelle}">Nouvelle offre</a></li>
+                    </th:block>
+                    <th:block sec:authorize="hasRole('RESPONSABLE')">
+                        <li><a th:href="@{/responsable/tableau-de-bord}">Tableau de bord</a></li>
+                        <li><a th:href="@{/responsable/offres}">Offres de la filière</a></li>
+                    </th:block>
+                </ul>
+            </nav>
+            <div class="session" sec:authorize="isAuthenticated()">
+                <span>
+                    <strong sec:authentication="principal.nomComplet">Nom</strong>
+                    <small sec:authentication="principal.libelleRole">Rôle</small>
+                </span>
+                <form th:action="@{/deconnexion}" method="post">
+                    <button type="submit" class="bouton bouton-discret">Se déconnecter</button>
+                </form>
+            </div>
+        </div>
+    </header>
+</th:block>
+
+<th:block th:fragment="messages">
+    <div th:if="${succes}" class="alerte alerte-succes" role="status" th:text="${succes}">Succès</div>
+    <div th:if="${erreur}" class="alerte alerte-erreur" role="alert" th:text="${erreur}">Erreur</div>
+</th:block>
+
+<th:block th:fragment="historique(entrees)">
+    <section class="carte" aria-labelledby="titre-historique">
+        <h2 id="titre-historique">Historique des statuts</h2>
+        <p th:if="${#lists.isEmpty(entrees)}">Aucun changement enregistré.</p>
+        <table th:unless="${#lists.isEmpty(entrees)}" class="tableau">
+            <caption class="visuellement-cache">Historique des changements de statut</caption>
+            <thead>
+            <tr>
+                <th scope="col">Date</th>
+                <th scope="col">Par</th>
+                <th scope="col">Ancien statut</th>
+                <th scope="col">Nouveau statut</th>
+                <th scope="col">Commentaire</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="h : ${entrees}">
+                <td th:text="${#temporals.format(h.dateChangement, 'dd/MM/yyyy HH:mm')}">01/01/2026</td>
+                <td th:text="${h.auteur.nomComplet}">Auteur</td>
+                <td th:text="${h.libelleAncienStatut}">—</td>
+                <td th:text="${h.libelleNouveauStatut}">Brouillon</td>
+                <td th:text="${h.commentaire} ?: ''"></td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</th:block>
+
+<th:block th:fragment="pied">
+    <footer class="pied">
+        <p>StageFlow Lite — publication des offres de stage et suivi des candidatures. Données de démonstration fictives.</p>
+    </footer>
+</th:block>
+
+</body>
+</html>

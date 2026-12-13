@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/mise-en-page :: tete('Candidature')}"></head>
+<body>
+<th:block th:replace="~{fragments/mise-en-page :: entete}"></th:block>
+<main id="contenu">
+    <p><a th:href="@{/tuteur/offres/{id}(id=${candidature.offre.id})}">← Retour à l'offre</a></p>
+    <h1>Candidature de <span th:text="${candidature.etudiant.nomComplet}">Étudiant</span></h1>
+    <th:block th:replace="~{fragments/mise-en-page :: messages}"></th:block>
+
+    <section class="carte" aria-labelledby="titre-detail">
+        <h2 id="titre-detail">Détail</h2>
+        <dl class="details">
+            <dt>Offre</dt><dd th:text="${candidature.offre.titre}">Offre</dd>
+            <dt>Étudiant</dt><dd th:text="${candidature.etudiant.nomComplet}">Étudiant</dd>
+            <dt>Filière</dt><dd th:text="${candidature.etudiant.filiere.nom}">Filière</dd>
+            <dt>Déposée le</dt><dd th:text="${#temporals.format(candidature.dateCandidature, 'dd/MM/yyyy HH:mm')}">date</dd>
+            <dt>Statut</dt>
+            <dd><span th:class="'badge badge-' + ${candidature.statut}" th:text="${candidature.statut.libelle}">Soumise</span></dd>
+        </dl>
+        <h3>Lettre de motivation</h3>
+        <p class="texte-long" th:text="${candidature.lettreMotivation}">Lettre</p>
+
+        <div class="actions" th:if="${candidature.offre.statut.name() == 'PUBLIEE'}">
+            <form th:if="${candidature.statut.name() == 'SOUMISE'}"
+                  th:action="@{/tuteur/candidatures/{id}/statut(id=${candidature.id})}" method="post">
+                <input type="hidden" name="statut" value="EN_ETUDE">
+                <button type="submit" class="bouton">Passer en étude</button>
+            </form>
+            <th:block th:if="${candidature.statut.name() == 'EN_ETUDE'}">
+                <form th:action="@{/tuteur/candidatures/{id}/statut(id=${candidature.id})}" method="post">
+                    <input type="hidden" name="statut" value="RETENUE">
+                    <button type="submit" class="bouton">Retenir</button>
+                </form>
+                <form th:action="@{/tuteur/candidatures/{id}/statut(id=${candidature.id})}" method="post">
+                    <input type="hidden" name="statut" value="REFUSEE">
+                    <button type="submit" class="bouton bouton-danger">Refuser</button>
+                </form>
+            </th:block>
+        </div>
+    </section>
+
+    <th:block th:replace="~{fragments/mise-en-page :: historique(${historique})}"></th:block>
+</main>
+<th:block th:replace="~{fragments/mise-en-page :: pied}"></th:block>
+</body>
+</html>

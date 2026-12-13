@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/mise-en-page :: tete('Mes candidatures')}"></head>
+<body>
+<th:block th:replace="~{fragments/mise-en-page :: entete}"></th:block>
+<main id="contenu">
+    <h1>Mes candidatures</h1>
+    <th:block th:replace="~{fragments/mise-en-page :: messages}"></th:block>
+    <p th:text="'Candidatures actives : ' + ${candidaturesActives} + ' / ' + ${maxActives}">0 / 5</p>
+
+    <div class="carte">
+        <p th:if="${#lists.isEmpty(candidatures)}">
+            Vous n'avez encore déposé aucune candidature. <a th:href="@{/etudiant/offres}">Consulter les offres</a>
+        </p>
+        <table class="tableau" th:unless="${#lists.isEmpty(candidatures)}">
+            <caption class="visuellement-cache">Liste de mes candidatures</caption>
+            <thead>
+            <tr>
+                <th scope="col">Offre</th>
+                <th scope="col">Entreprise</th>
+                <th scope="col">Date</th>
+                <th scope="col">Statut</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="c : ${candidatures}">
+                <td><a th:href="@{/etudiant/candidatures/{id}(id=${c.id})}" th:text="${c.offre.titre}">Offre</a></td>
+                <td th:text="${c.offre.entreprise.nom}">Entreprise</td>
+                <td th:text="${#temporals.format(c.dateCandidature, 'dd/MM/yyyy')}">01/01/2026</td>
+                <td><span th:class="'badge badge-' + ${c.statut}" th:text="${c.statut.libelle}">Soumise</span></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<th:block th:replace="~{fragments/mise-en-page :: pied}"></th:block>
+</body>
+</html>
