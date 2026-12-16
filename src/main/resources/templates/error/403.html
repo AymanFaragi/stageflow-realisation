@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{gabarit :: page('Accès refusé', ~{::section})}">
+<body>
+<section>
+  <p>Vous n’avez pas le droit d’accéder à cette page ou de faire cette action.</p>
+  <p><a th:href="@{/}">Retour à l’accueil</a></p>
+</section>
+</body>
+</html>

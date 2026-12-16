@@ -1,0 +1,83 @@
+:root {
+  --encre: #1d2733;
+  --fond: #f6f7f9;
+  --accent: #1a4f8b;
+  --bord: #6b7785;
+  --erreur: #a11d1d;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  color: var(--encre);
+  background: var(--fond);
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+a { color: var(--accent); }
+
+:focus-visible {
+  outline: 3px solid #b34700;
+  outline-offset: 2px;
+}
+
+main:focus { outline: none; }
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1.5rem;
+  background: #fff;
+  border-bottom: 1px solid #cfd6de;
+}
+
+.marque { font-weight: 700; text-decoration: none; }
+.compte { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+
+main { max-width: 60rem; margin: 0 auto; padding: 1.5rem; }
+
+.evitement { position: absolute; left: -100rem; }
+.evitement:focus { left: 1rem; top: 1rem; padding: 0.5rem; background: #fff; }
+
+label { display: block; font-weight: 600; }
+
+input {
+  width: 100%;
+  padding: 0.5rem;
+  font: inherit;
+  border: 1px solid var(--bord);
+  border-radius: 4px;
+}
+
+button {
+  padding: 0.5rem 1rem;
+  font: inherit;
+  color: #fff;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+button.secondaire { color: var(--accent); background: #fff; }
+
+.colonne { display: grid; gap: 0.5rem; max-width: 22rem; }
+.colonne button { margin-top: 0.5rem; }
+.recherche { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; margin-bottom: 1.5rem; }
+
+.message { padding: 0.75rem; background: #fff; border-left: 4px solid var(--accent); }
+.message.erreur { color: var(--erreur); border-color: var(--erreur); }
+
+table { width: 100%; border-collapse: collapse; background: #fff; }
+caption { padding-bottom: 0.5rem; text-align: left; font-weight: 600; }
+th, td { padding: 0.6rem; text-align: left; border-bottom: 1px solid #cfd6de; }
+
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; }
+dt { font-weight: 600; }
+dd { margin: 0; }
+
+.texte-saisi { white-space: pre-line; overflow-wrap: anywhere; }

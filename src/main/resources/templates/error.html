@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{gabarit :: page('Une erreur est survenue', ~{::section})}">
+<body>
+<section>
+  <p>Votre demande n’a pas pu être traitée. Vérifiez l’adresse demandée ou réessayez plus tard.</p>
+  <p><a th:href="@{/}">Retour à l’accueil</a></p>
+</section>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{gabarit :: page('Offres de stage', ~{::section})}">
+<body>
+<section>
+  <form method="get" th:action="@{/offres}" class="recherche" role="search">
+    <div>
+      <label for="motCle">Mot-clé</label>
+      <input id="motCle" name="motCle" type="text" th:value="${recherche.motCle}">
+    </div>
+    <div>
+      <label for="lieu">Lieu</label>
+      <input id="lieu" name="lieu" type="text" th:value="${recherche.lieu}">
+    </div>
+    <button type="submit">Rechercher</button>
+    <a th:unless="${recherche.estVide()}" th:href="@{/offres}">Effacer la recherche</a>
+  </form>
+  <th:block th:if="${offres.empty}">
+    <p th:if="${recherche.estVide()}">Aucune offre n’est ouverte dans votre filière pour le moment.</p>
+    <p th:unless="${recherche.estVide()}">Aucune offre ne correspond à votre recherche.</p>
+  </th:block>
+  <table th:unless="${offres.empty}">
+    <caption>Offres ouvertes dans votre filière</caption>
+    <thead>
+      <tr>
+        <th scope="col">Titre</th>
+        <th scope="col">Entreprise</th>
+        <th scope="col">Lieu</th>
+        <th scope="col">Durée</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr th:each="offre : ${offres}">
+        <td><a th:href="@{/offres/{id}(id=${offre.id})}" th:text="${offre.titre}">Titre</a></td>
+        <td th:text="${offre.entreprise}">Entreprise</td>
+        <td th:text="${offre.lieu}">Lieu</td>
+        <td th:text="${offre.dureeSemaines == 1 ? '1 semaine' : offre.dureeSemaines + ' semaines'}">Durée</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+</body>
+</html>

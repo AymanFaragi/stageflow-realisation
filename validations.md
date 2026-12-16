@@ -13,3 +13,4 @@ Type : plan ou résultat. Décision : VALIDÉ, VALIDÉ AVEC MODIFICATIONS, ACCEP
 | 2026-12-16 | architecture | plan | Plan de `architecture.md` : 5 paquets, 9 règles AR, sécurité, tests, 4 questions | VALIDÉ AVEC MODIFICATIONS | Question 1 = oui, une intégration continue simple avec GitHub Actions, qui lance ./mvnw verify à chaque push, sans SonarQube et sans secret. Le fichier est créé dans US-01. Recommandations acceptées pour les autres questions. | AF |
 | 2026-12-16 | architecture | résultat | `architecture.md` : 5 paquets, 9 règles AR, sécurité, tests, intégration continue ; `projet.md` : D-30 à D-33 | ACCEPTÉ | – | AF |
 | 2026-12-16 | US-01 | plan | US-01, plans d'implémentation et de tests : 16 tests, 4 questions | VALIDÉ | – | AF |
+| 2026-12-16 | US-01 | résultat | US-01, story complète : 64 tests, quality gate passée | ACCEPTÉ | S6437 : faux positif, marqué comme tel dans SonarQube. | AF |

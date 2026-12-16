@@ -15,11 +15,11 @@ Références : `besoin.md` (EF, RG, ENF). Les décisions `D-xx` du § 6 complèt
 | ArchUnit | 1.5.1 | vérifié |
 | Playwright Java (bout en bout) | 1.66.0, avec l'Edge installé | vérifié |
 | JaCoCo | 0.8.16 | vérifié |
-| Maven | 3.9.9 ; wrapper créé par le plugin 3.3.4 | wrapper à vérifier au premier sprint |
-| Plugin Sonar, serveur SonarQube | 5.9.0.7382, 10.6.0 | analyse à vérifier au premier sprint |
+| Maven | 3.9.9 ; wrapper créé par le plugin 3.3.4 | vérifié |
+| Plugin Sonar, serveur SonarQube | 5.9.0.7382, 10.6.0 ; projet `stageflow-methode-c` | vérifié |
 
-« Vérifié » : essayé le 2026-12-16 dans un projet jetable, hors du dépôt. Les versions gérées par Boot ne
-sont pas répétées dans le `pom.xml`.
+« Vérifié » : essayé le 2026-12-16, dans un projet jetable ou dans US-01. Les versions gérées par Boot ne sont
+pas répétées dans le `pom.xml`. Playwright y sera ajouté dans US-03, avec le premier test de bout en bout.
 
 - Le `java` du PATH de ce poste est un JDK 25 : seul `JAVA_HOME` garantit l'emploi du JDK 21.
 - **Risque accepté :** le support gratuit de Spring Boot 3.5 a pris fin le 30 juin 2026. Le client impose
@@ -47,23 +47,25 @@ Claude Code 2.1.350, modèle Claude Opus 5.5 (`claude-opus-5-5`). Tout changemen
 
 ## 4. Commandes
 
-Toutes sont **à vérifier au premier sprint**, qui crée le `pom.xml` et le wrapper. Sous PowerShell, écrire
-`.\mvnw.cmd` au lieu de `./mvnw`.
+Toutes ont été essayées dans US-01. Sous PowerShell, écrire `.\mvnw.cmd` au lieu de `./mvnw` et garder les
+guillemets de la dernière commande.
 
 | Action | Commande |
 |---|---|
 | Lancer, avec les données de démonstration (ENF-03) | `./mvnw spring-boot:run` |
-| Lancer tous les tests | `./mvnw verify` |
-| Mesurer la couverture | `./mvnw verify`, puis ouvrir `target/site/jacoco/index.html` |
-| Analyser | `./mvnw verify sonar:sonar` |
+| Lancer tous les tests | `./mvnw clean verify` |
+| Mesurer la couverture | `./mvnw clean verify`, puis ouvrir `target/site/jacoco/index.html` |
+| Analyser | `./mvnw clean verify sonar:sonar "-Dsonar.projectVersion=US-xx"` |
 
-L'analyse lit l'adresse et le jeton dans `SONAR_HOST_URL` et `SONAR_TOKEN`, jamais dans un fichier.
+L'application répond sur `http://localhost:8080` ; ses comptes et leur mot de passe sont affichés dans la console.
+L'analyse lit l'adresse et le jeton dans `SONAR_HOST_URL` et `SONAR_TOKEN`, jamais dans un fichier. Elle attend la
+quality gate et échoue si celle-ci n'est pas passée.
 
 ## 5. Définition de « terminé »
 
 Une story est terminée quand :
 
-1. chaque étape du sprint est `ACCEPTÉ` dans `validations.md` ;
+1. les plans sont `VALIDÉ` et la story complète est `ACCEPTÉ` dans `validations.md` ;
 2. chaque critère d'acceptation est couvert par au moins un test ;
 3. tous les tests et la règle ArchUnit réussissent, sans test désactivé ;
 4. la couverture de la logique métier est d'au moins 60 % des lignes (ENF-02, D-19) ;

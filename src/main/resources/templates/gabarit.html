@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:fragment="page(titre, contenu)">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="|${titre} – StageFlow Lite|">StageFlow Lite</title>
+  <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+  <a class="evitement" href="#contenu">Aller au contenu</a>
+  <header>
+    <a class="marque" th:href="@{/}">StageFlow Lite</a>
+    <div class="compte" th:if="${utilisateur != null}">
+      <span th:text="|${utilisateur.nomComplet} (#{|role.${utilisateur.role}|})|">Nom (rôle)</span>
+      <form method="post" th:action="@{/deconnexion}">
+        <button type="submit" class="secondaire">Se déconnecter</button>
+      </form>
+    </div>
+  </header>
+  <main id="contenu" tabindex="-1">
+    <h1 th:text="${titre}">Titre</h1>
+    <th:block th:replace="${contenu}"/>
+  </main>
+</body>
+</html>

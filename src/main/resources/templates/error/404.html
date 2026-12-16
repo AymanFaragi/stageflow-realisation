@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{gabarit :: page('Page introuvable', ~{::section})}">
+<body>
+<section>
+  <p>Cette page ou cet objet n’existe pas. Vérifiez l’adresse demandée.</p>
+  <p><a th:href="@{/}">Retour à l’accueil</a></p>
+</section>
+</body>
+</html>
