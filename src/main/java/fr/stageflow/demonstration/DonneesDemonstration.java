@@ -1,9 +1,7 @@
 package fr.stageflow.demonstration;
 
-import static fr.stageflow.domaine.StatutOffre.BROUILLON;
 import static fr.stageflow.domaine.StatutOffre.POURVUE;
 import static fr.stageflow.domaine.StatutOffre.PUBLIEE;
-import static fr.stageflow.domaine.StatutOffre.SOUMISE;
 
 import fr.stageflow.domaine.ContenuOffre;
 import fr.stageflow.domaine.Entreprise;
@@ -16,8 +14,12 @@ import fr.stageflow.persistance.FiliereRepository;
 import fr.stageflow.persistance.OffreRepository;
 import fr.stageflow.persistance.UtilisateurRepository;
 import java.security.SecureRandom;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -69,7 +71,9 @@ public class DonneesDemonstration implements ApplicationRunner {
         Entreprise alize = entreprises.save(new Entreprise("Alizé Conseil"));
         List<Utilisateur> comptes = utilisateurs.saveAll(
                 comptes(encodeur.encode(motDePasse), informatique, gestion, novatek, alize));
-        offres.saveAll(offres(informatique, gestion, novatek, alize));
+        Map<String, Utilisateur> parIdentifiant = comptes.stream()
+                .collect(Collectors.toMap(Utilisateur::getIdentifiant, Function.identity()));
+        offres.saveAll(offres(informatique, gestion, novatek, alize, parIdentifiant));
 
         afficher(comptes, choisi ? "fixé par STAGEFLOW_DEMO_PASSWORD" : motDePasse);
     }
@@ -105,7 +109,11 @@ public class DonneesDemonstration implements ApplicationRunner {
     }
 
     private static List<Offre> offres(Filiere informatique, Filiere gestion, Entreprise novatek,
-            Entreprise alize) {
+            Entreprise alize, Map<String, Utilisateur> comptes) {
+        Instant maintenant = Instant.now();
+        Utilisateur paul = comptes.get("paul.garnier");
+        Utilisateur nadia = comptes.get("nadia.leroux");
+        Utilisateur marc = comptes.get("marc.dubreuil");
         return List.of(
                 new Offre(new ContenuOffre("Développeur web",
                         "Créer les pages du site interne et corriger les anomalies signalées.", 12, TOURS, 2),
@@ -125,17 +133,24 @@ public class DonneesDemonstration implements ApplicationRunner {
                 new Offre(new ContenuOffre("Support technique",
                         "Répondre aux demandes des utilisateurs et suivre leur résolution.", 12, ORLEANS, 1),
                         informatique, novatek, POURVUE),
-                new Offre(new ContenuOffre("Développeur mobile",
+                soumise(new ContenuOffre("Développeur mobile",
                         "Ajouter des écrans à une application de prise de rendez-vous.", 20, TOURS, 2),
-                        informatique, alize, SOUMISE),
-                new Offre(new ContenuOffre("Architecte cloud",
+                        informatique, marc, maintenant.minus(6, ChronoUnit.DAYS)),
+                Offre.creer(new ContenuOffre("Architecte cloud",
                         "Participer à la migration des serveurs.", 24, ORLEANS, 1),
-                        informatique, novatek, BROUILLON),
+                        informatique, paul, maintenant.minus(9, ChronoUnit.DAYS)),
                 new Offre(new ContenuOffre("Assistanat comptable",
                         "Saisir les factures et préparer les rapprochements bancaires.", 8, "Blois", 1),
                         gestion, alize, PUBLIEE),
-                new Offre(new ContenuOffre("Contrôle de gestion",
+                soumise(new ContenuOffre("Contrôle de gestion",
                         "Suivre les budgets et expliquer les écarts.", 16, TOURS, 1),
-                        gestion, novatek, SOUMISE));
+                        gestion, nadia, maintenant.minus(4, ChronoUnit.DAYS)));
+    }
+
+    /** Une offre créée à la date donnée, puis soumise le lendemain par le même tuteur. */
+    private static Offre soumise(ContenuOffre contenu, Filiere filiere, Utilisateur tuteur, Instant creation) {
+        Offre offre = Offre.creer(contenu, filiere, tuteur, creation);
+        offre.soumettre(tuteur, creation.plus(1, ChronoUnit.DAYS));
+        return offre;
     }
 }

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{gabarit :: page('Offres de mon entreprise', ~{::section})}">
+<body>
+<section>
+  <p><a class="bouton" th:href="@{/entreprise/offres/nouvelle}">Créer une offre</a></p>
+  <p th:if="${offres.empty}">Votre entreprise n’a encore aucune offre.</p>
+  <table th:unless="${offres.empty}">
+    <caption>Offres de votre entreprise, de tous les tuteurs</caption>
+    <thead>
+      <tr>
+        <th scope="col">Titre</th>
+        <th scope="col">Filière ciblée</th>
+        <th scope="col">Statut</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr th:each="offre : ${offres}">
+        <td><a th:href="@{/entreprise/offres/{id}(id=${offre.id})}" th:text="${offre.titre}">Titre</a></td>
+        <td th:text="${offre.filiere}">Filière</td>
+        <td th:text="#{|statut.offre.${offre.statut}|}">Statut</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+</body>
+</html>

@@ -45,7 +45,7 @@ main { max-width: 60rem; margin: 0 auto; padding: 1.5rem; }
 
 label { display: block; font-weight: 600; }
 
-input {
+input, select, textarea {
   width: 100%;
   padding: 0.5rem;
   font: inherit;
@@ -65,8 +65,23 @@ button {
 
 button.secondaire { color: var(--accent); background: #fff; }
 
+.bouton {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  color: #fff;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  text-decoration: none;
+}
+
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+
 .colonne { display: grid; gap: 0.5rem; max-width: 22rem; }
 .colonne button { margin-top: 0.5rem; }
+.colonne.large { max-width: 40rem; }
+.erreur-champ { margin: 0; color: var(--erreur); font-weight: 600; }
+[aria-invalid="true"] { border: 2px solid var(--erreur); }
 .recherche { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; margin-bottom: 1.5rem; }
 
 .message { padding: 0.75rem; background: #fff; border-left: 4px solid var(--accent); }

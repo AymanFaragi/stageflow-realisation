@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{gabarit :: page(${offre.contenu.titre}, ~{::section})}">
+<body>
+<section>
+  <p class="message" role="status" th:if="${confirmation}" th:text="${confirmation}">Confirmation</p>
+  <p class="message erreur" role="alert" th:if="${erreur}" th:text="${erreur}">Erreur</p>
+  <dl>
+    <dt>Statut</dt>
+    <dd th:text="#{|statut.offre.${offre.statut}|}">Statut</dd>
+    <dt>Filière ciblée</dt>
+    <dd th:text="${offre.filiere}">Filière</dd>
+    <th:block th:replace="~{offres/contenu :: caracteristiques(${offre.contenu})}"/>
+  </dl>
+  <th:block th:replace="~{offres/contenu :: description(${offre.contenu})}"/>
+  <th:block th:if="${offre.modifiable}">
+    <p>Une fois soumise, l’offre n’est plus modifiable.</p>
+    <div class="actions">
+      <a class="bouton" th:href="@{/entreprise/offres/{id}/modifier(id=${offre.id})}">Modifier</a>
+      <form method="post" th:action="@{/entreprise/offres/{id}/soumettre(id=${offre.id})}">
+        <button type="submit">Soumettre au responsable</button>
+      </form>
+    </div>
+  </th:block>
+  <h2>Historique</h2>
+  <p th:if="${offre.historique.empty}">Aucun changement de statut n’est enregistré pour cette offre.</p>
+  <table th:unless="${offre.historique.empty}">
+    <caption>Changements de statut, à l’heure de Paris</caption>
+    <thead>
+      <tr>
+        <th scope="col">Date et heure</th>
+        <th scope="col">Auteur</th>
+        <th scope="col">Ancien statut</th>
+        <th scope="col">Nouveau statut</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr th:each="ligne : ${offre.historique}">
+        <td th:text="${#temporals.format(ligne.dateHeure.atZone(fuseau), 'dd/MM/yyyy HH:mm')}">Date</td>
+        <td th:text="${ligne.auteur}">Auteur</td>
+        <td th:text="${ligne.ancienStatut == null} ? 'aucun' : #{|statut.offre.${ligne.ancienStatut}|}">Ancien</td>
+        <td th:text="#{|statut.offre.${ligne.nouveauStatut}|}">Nouveau</td>
+      </tr>
+    </tbody>
+  </table>
+  <p><a th:href="@{/entreprise/offres}">Retour aux offres de mon entreprise</a></p>
+</section>
+</body>
+</html>

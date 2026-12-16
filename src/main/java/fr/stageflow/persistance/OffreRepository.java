@@ -2,13 +2,29 @@ package fr.stageflow.persistance;
 
 import fr.stageflow.domaine.Offre;
 import fr.stageflow.domaine.StatutOffre;
+import jakarta.persistence.LockModeType;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
 
 public interface OffreRepository extends JpaRepository<Offre, Long> {
 
     /** L'entreprise est lue dans la même requête, pour ne pas en faire une par offre affichée. */
     @EntityGraph(attributePaths = "entreprise")
     List<Offre> findByFiliereIdAndStatut(Long filiereId, StatutOffre statut);
+
+    /** La filière est affichée pour chaque offre de la liste. */
+    @EntityGraph(attributePaths = "filiere")
+    List<Offre> findByEntrepriseId(Long entrepriseId);
+
+    @EntityGraph(attributePaths = {"filiere", "entreprise", "historique.auteur"})
+    Optional<Offre> findAvecHistoriqueById(Long id);
+
+    /** Verrouille l'offre jusqu'à la fin de la transaction : à appeler avant toute autre lecture de cette offre. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT o FROM Offre o WHERE o.id = :id")
+    Optional<Offre> findVerrouilleeById(Long id);
 }

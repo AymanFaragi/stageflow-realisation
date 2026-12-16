@@ -1,0 +1,64 @@
+package fr.stageflow.domaine;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.ManyToOne;
+import java.time.Instant;
+
+/** Une ligne de l'historique d'une offre (RG-02). Elle n'est jamais modifiée. */
+@Entity
+public class ChangementOffre {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    private Offre offre;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    private Utilisateur auteur;
+
+    private Instant dateHeure;
+
+    @Enumerated(EnumType.STRING)
+    private StatutOffre ancienStatut;
+
+    @Enumerated(EnumType.STRING)
+    private StatutOffre nouveauStatut;
+
+    protected ChangementOffre() {
+        // Requis par JPA.
+    }
+
+    ChangementOffre(Offre offre, Utilisateur auteur, Instant dateHeure, StatutOffre ancienStatut,
+            StatutOffre nouveauStatut) {
+        this.offre = offre;
+        this.auteur = auteur;
+        this.dateHeure = dateHeure;
+        this.ancienStatut = ancienStatut;
+        this.nouveauStatut = nouveauStatut;
+    }
+
+    public Utilisateur getAuteur() {
+        return auteur;
+    }
+
+    public Instant getDateHeure() {
+        return dateHeure;
+    }
+
+    /** Vide pour la création de l'offre. */
+    public StatutOffre getAncienStatut() {
+        return ancienStatut;
+    }
+
+    public StatutOffre getNouveauStatut() {
+        return nouveauStatut;
+    }
+}

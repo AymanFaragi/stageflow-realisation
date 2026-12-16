@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{gabarit :: page(${version == null} ? 'Nouvelle offre' : 'Modifier l’offre', ~{::section})}">
+<body>
+<section>
+  <p class="message erreur" role="alert" th:if="${perimee}">
+    Cette offre a été modifiée entre-temps par une autre personne. Votre saisie n’est pas enregistrée : copiez ce que
+    vous voulez garder, puis <a th:href="@{/entreprise/offres/{id}/modifier(id=${id})}">rechargez l’offre</a>.
+  </p>
+  <p class="message erreur" role="alert" th:if="${#fields.hasErrors('${offreForm.*}')}">
+    L’offre n’est pas enregistrée. Corrigez les champs signalés.
+  </p>
+  <p>Tous les champs sont obligatoires.</p>
+  <form method="post" class="colonne large" novalidate th:object="${offreForm}"
+        th:action="${version == null} ? @{/entreprise/offres} : @{/entreprise/offres/{id}/modifier(id=${id})}">
+    <input type="hidden" name="version" th:if="${version != null}" th:value="${version}">
+    <label for="titre">Titre (150 caractères au plus)</label>
+    <input id="titre" name="titre" type="text" th:value="*{titre}"
+           th:aria-invalid="${#fields.hasErrors('titre')} ? 'true'"
+           th:aria-describedby="${#fields.hasErrors('titre')} ? 'titre-erreur'">
+    <p class="erreur-champ" id="titre-erreur" th:if="${#fields.hasErrors('titre')}" th:errors="*{titre}">Erreur</p>
+    <label for="description">Description (5 000 caractères au plus)</label>
+    <textarea id="description" name="description" rows="10" th:text="*{description}"
+           th:aria-invalid="${#fields.hasErrors('description')} ? 'true'"
+           th:aria-describedby="${#fields.hasErrors('description')} ? 'description-erreur'"></textarea>
+    <p class="erreur-champ" id="description-erreur" th:if="${#fields.hasErrors('description')}"
+       th:errors="*{description}">Erreur</p>
+    <label for="filiereId">Filière ciblée</label>
+    <select th:field="*{filiereId}"
+           th:aria-invalid="${#fields.hasErrors('filiereId')} ? 'true'"
+           th:aria-describedby="${#fields.hasErrors('filiereId')} ? 'filiereId-erreur'">
+      <option value="">Choisir une filière</option>
+      <option th:each="filiere : ${filieres}" th:value="${filiere.id}" th:text="${filiere.nom}">Filière</option>
+    </select>
+    <p class="erreur-champ" id="filiereId-erreur" th:if="${#fields.hasErrors('filiereId')}"
+       th:errors="*{filiereId}">Erreur</p>
+    <label for="dureeSemaines">Durée en semaines (de 1 à 52)</label>
+    <input type="text" inputmode="numeric" th:field="*{dureeSemaines}"
+           th:aria-invalid="${#fields.hasErrors('dureeSemaines')} ? 'true'"
+           th:aria-describedby="${#fields.hasErrors('dureeSemaines')} ? 'dureeSemaines-erreur'">
+    <p class="erreur-champ" id="dureeSemaines-erreur" th:if="${#fields.hasErrors('dureeSemaines')}"
+       th:errors="*{dureeSemaines}">Erreur</p>
+    <label for="lieu">Lieu (100 caractères au plus)</label>
+    <input id="lieu" name="lieu" type="text" th:value="*{lieu}"
+           th:aria-invalid="${#fields.hasErrors('lieu')} ? 'true'"
+           th:aria-describedby="${#fields.hasErrors('lieu')} ? 'lieu-erreur'">
+    <p class="erreur-champ" id="lieu-erreur" th:if="${#fields.hasErrors('lieu')}" th:errors="*{lieu}">Erreur</p>
+    <label for="nombrePostes">Nombre de postes (de 1 à 50)</label>
+    <input type="text" inputmode="numeric" th:field="*{nombrePostes}"
+           th:aria-invalid="${#fields.hasErrors('nombrePostes')} ? 'true'"
+           th:aria-describedby="${#fields.hasErrors('nombrePostes')} ? 'nombrePostes-erreur'">
+    <p class="erreur-champ" id="nombrePostes-erreur" th:if="${#fields.hasErrors('nombrePostes')}"
+       th:errors="*{nombrePostes}">Erreur</p>
+    <div class="actions">
+      <button type="submit">Enregistrer le brouillon</button>
+      <a th:href="${version == null} ? @{/entreprise/offres} : @{/entreprise/offres/{id}(id=${id})}">Annuler</a>
+    </div>
+  </form>
+</section>
+</body>
+</html>
