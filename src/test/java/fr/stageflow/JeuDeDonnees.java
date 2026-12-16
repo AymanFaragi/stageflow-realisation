@@ -11,6 +11,7 @@ import fr.stageflow.persistance.EntrepriseRepository;
 import fr.stageflow.persistance.FiliereRepository;
 import fr.stageflow.persistance.OffreRepository;
 import fr.stageflow.persistance.UtilisateurRepository;
+import java.time.Instant;
 import java.util.UUID;
 import org.springframework.boot.test.context.TestComponent;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -33,6 +34,7 @@ public class JeuDeDonnees {
     private Filiere informatique;
     private Filiere gestion;
     private Entreprise novatek;
+    private Utilisateur paul;
 
     public JeuDeDonnees(FiliereRepository filieres, EntrepriseRepository entreprises,
             UtilisateurRepository utilisateurs, OffreRepository offres, PasswordEncoder encodeur,
@@ -45,17 +47,21 @@ public class JeuDeDonnees {
         this.jdbc = jdbc;
     }
 
-    /** Vide la base, puis crée deux filières, une entreprise et un compte par rôle. */
+    /** Vide la base, puis crée deux filières, deux entreprises et des comptes de chaque rôle. */
     public void reinitialiser() {
-        for (String table : new String[] {"offre", "utilisateur", "filiere", "entreprise"}) {
+        for (String table : new String[] {"changement_offre", "offre", "utilisateur", "filiere", "entreprise"}) {
             jdbc.execute("DELETE FROM " + table);
         }
         informatique = filieres.save(new Filiere("Informatique"));
         gestion = filieres.save(new Filiere("Gestion"));
         novatek = entreprises.save(new Entreprise("Novatek"));
+        Entreprise alize = entreprises.save(new Entreprise("Alizé Conseil"));
         String hache = encodeur.encode(MOT_DE_PASSE);
         utilisateurs.save(new Utilisateur("lina.morel", "Lina", "Morel", hache, Role.ETUDIANT, informatique, null));
-        utilisateurs.save(new Utilisateur("paul.garnier", "Paul", "Garnier", hache, Role.TUTEUR, null, novatek));
+        paul = utilisateurs.save(
+                new Utilisateur("paul.garnier", "Paul", "Garnier", hache, Role.TUTEUR, null, novatek));
+        utilisateurs.save(new Utilisateur("nadia.leroux", "Nadia", "Leroux", hache, Role.TUTEUR, null, novatek));
+        utilisateurs.save(new Utilisateur("marc.dubreuil", "Marc", "Dubreuil", hache, Role.TUTEUR, null, alize));
         utilisateurs.save(new Utilisateur("claire.fontaine", "Claire", "Fontaine", hache, Role.RESPONSABLE,
                 informatique, null));
     }
@@ -66,6 +72,16 @@ public class JeuDeDonnees {
 
     public Long offreGestion(String titre, StatutOffre statut) {
         return offres.save(offre(titre, "Missions variées", "Blois", statut, gestion, novatek)).getId();
+    }
+
+    /** Un brouillon de Novatek pour Informatique, créé par Paul avec son historique. */
+    public Long brouillonDePaul(String titre) {
+        ContenuOffre contenu = new ContenuOffre(titre, "Participer à un projet", 12, "Orléans", 2);
+        return offres.save(Offre.creer(contenu, informatique, paul, Instant.now())).getId();
+    }
+
+    public Long idInformatique() {
+        return informatique.getId();
     }
 
     /** Une offre en mémoire, sans base. */

@@ -86,6 +86,23 @@ class DonneesDemonstrationIT {
         }
     }
 
+    @Test
+    @DisplayName("CA-02.2 – T-02.18 : les offres en brouillon ou soumises ont leur historique")
+    void creeLHistorique() {
+        assertThat(lignes("""
+                SELECT o.titre || '|' || u.identifiant || '|' || COALESCE(c.ancien_statut, 'aucun') || '|'
+                       || c.nouveau_statut
+                FROM changement_offre c JOIN offre o ON o.id = c.offre_id
+                     JOIN utilisateur u ON u.id = c.auteur_id
+                WHERE c.date_heure BETWEEN CURRENT_TIMESTAMP - INTERVAL '30' DAY AND CURRENT_TIMESTAMP
+                ORDER BY o.id, c.date_heure""")).containsExactly(
+                "Développeur mobile|marc.dubreuil|aucun|BROUILLON",
+                "Développeur mobile|marc.dubreuil|BROUILLON|SOUMISE",
+                "Architecte cloud|paul.garnier|aucun|BROUILLON",
+                "Contrôle de gestion|nadia.leroux|aucun|BROUILLON",
+                "Contrôle de gestion|nadia.leroux|BROUILLON|SOUMISE");
+    }
+
     private List<String> lignes(String sql) {
         return jdbc.queryForList(sql, String.class);
     }

@@ -62,6 +62,32 @@ class ContraintesIT extends SocleIntegration {
         refuse(() -> insererUtilisateur("aucun", role, false, false));
     }
 
+    @ParameterizedTest
+    @CsvSource({",BROUILLON", "BROUILLON,SOUMISE", "SOUMISE,BROUILLON"})
+    @DisplayName("RG-02 – T-02.18 : un changement de statut cohérent est accepté")
+    void accepteUnChangement(String ancien, String nouveau) {
+        insererOffre("t", "d", "l", 1, 1);
+
+        assertThatCode(() -> insererChangement("paul.garnier", ancien, nouveau)).doesNotThrowAnyException();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"paul.garnier,,SOUMISE", "paul.garnier,SOUMISE,SOUMISE", "paul.garnier,BROUILLON,",
+        "paul.garnier,BROUILLON,INCONNU", "inconnu,,BROUILLON"})
+    @DisplayName("RG-02 – T-02.18 : un changement incohérent, sans statut ou sans auteur est refusé")
+    void refuseUnChangement(String auteur, String ancien, String nouveau) {
+        insererOffre("t", "d", "l", 1, 1);
+
+        refuse(() -> insererChangement(auteur, ancien, nouveau));
+    }
+
+    private void insererChangement(String auteur, String ancien, String nouveau) {
+        jdbc.update("""
+                INSERT INTO changement_offre (offre_id, auteur_id, date_heure, ancien_statut, nouveau_statut)
+                VALUES ((SELECT MIN(id) FROM offre), (SELECT id FROM utilisateur WHERE identifiant = ?),
+                        CURRENT_TIMESTAMP, ?, ?)""", auteur, ancien, nouveau);
+    }
+
     private static void refuse(Runnable insertion) {
         assertThatThrownBy(insertion::run).isInstanceOf(DataIntegrityViolationException.class);
     }
