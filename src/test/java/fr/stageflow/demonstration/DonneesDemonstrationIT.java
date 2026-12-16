@@ -87,7 +87,7 @@ class DonneesDemonstrationIT {
     }
 
     @Test
-    @DisplayName("CA-02.2 – T-02.18 : les offres en brouillon ou soumises ont leur historique")
+    @DisplayName("CA-02.2 – T-02.18, T-03.17 : les offres en brouillon, soumises ou publiées ont leur historique")
     void creeLHistorique() {
         assertThat(lignes("""
                 SELECT o.titre || '|' || u.identifiant || '|' || COALESCE(c.ancien_statut, 'aucun') || '|'
@@ -96,11 +96,39 @@ class DonneesDemonstrationIT {
                      JOIN utilisateur u ON u.id = c.auteur_id
                 WHERE c.date_heure BETWEEN CURRENT_TIMESTAMP - INTERVAL '30' DAY AND CURRENT_TIMESTAMP
                 ORDER BY o.id, c.date_heure""")).containsExactly(
+                "Développeur web|paul.garnier|aucun|BROUILLON",
+                "Développeur web|paul.garnier|BROUILLON|SOUMISE",
+                "Développeur web|claire.fontaine|SOUMISE|PUBLIEE",
+                "Testeur logiciel|nadia.leroux|aucun|BROUILLON",
+                "Testeur logiciel|nadia.leroux|BROUILLON|SOUMISE",
+                "Testeur logiciel|claire.fontaine|SOUMISE|PUBLIEE",
+                "Administrateur réseau|marc.dubreuil|aucun|BROUILLON",
+                "Administrateur réseau|marc.dubreuil|BROUILLON|SOUMISE",
+                "Administrateur réseau|claire.fontaine|SOUMISE|PUBLIEE",
+                "Analyste de données|marc.dubreuil|aucun|BROUILLON",
+                "Analyste de données|marc.dubreuil|BROUILLON|SOUMISE",
+                "Analyste de données|claire.fontaine|SOUMISE|PUBLIEE",
+                "Intégrateur web|paul.garnier|aucun|BROUILLON",
+                "Intégrateur web|paul.garnier|BROUILLON|SOUMISE",
+                "Intégrateur web|claire.fontaine|SOUMISE|PUBLIEE",
                 "Développeur mobile|marc.dubreuil|aucun|BROUILLON",
                 "Développeur mobile|marc.dubreuil|BROUILLON|SOUMISE",
                 "Architecte cloud|paul.garnier|aucun|BROUILLON",
+                "Architecte cloud|paul.garnier|BROUILLON|SOUMISE",
+                "Architecte cloud|claire.fontaine|SOUMISE|BROUILLON",
+                "Assistanat comptable|marc.dubreuil|aucun|BROUILLON",
+                "Assistanat comptable|marc.dubreuil|BROUILLON|SOUMISE",
+                "Assistanat comptable|yves.marchand|SOUMISE|PUBLIEE",
                 "Contrôle de gestion|nadia.leroux|aucun|BROUILLON",
                 "Contrôle de gestion|nadia.leroux|BROUILLON|SOUMISE");
+    }
+
+    @Test
+    @DisplayName("CA-03.2 – T-03.17 : le seul motif de refus est celui de donnees.md § 6")
+    void creeLeMotifDeRefus() {
+        assertThat(lignes("""
+                SELECT o.titre || '|' || c.motif FROM changement_offre c JOIN offre o ON o.id = c.offre_id
+                WHERE c.motif IS NOT NULL""")).containsExactly("Architecte cloud|Préciser les missions confiées");
     }
 
     private List<String> lignes(String sql) {

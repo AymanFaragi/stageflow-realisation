@@ -19,7 +19,7 @@ Références : `besoin.md` (EF, RG, ENF). Les décisions `D-xx` du § 6 complèt
 | Plugin Sonar, serveur SonarQube | 5.9.0.7382, 10.6.0 ; projet `stageflow-methode-c` | vérifié |
 
 « Vérifié » : essayé le 2026-12-16, dans un projet jetable ou dans US-01. Les versions gérées par Boot ne sont
-pas répétées dans le `pom.xml`. Playwright y sera ajouté dans US-03, avec le premier test de bout en bout.
+pas répétées dans le `pom.xml`. Playwright y est depuis US-03, avec le premier test de bout en bout.
 
 - Le `java` du PATH de ce poste est un JDK 25 : seul `JAVA_HOME` garantit l'emploi du JDK 21.
 - **Risque accepté :** le support gratuit de Spring Boot 3.5 a pris fin le 30 juin 2026. Le client impose

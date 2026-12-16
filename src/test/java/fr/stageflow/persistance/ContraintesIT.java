@@ -63,12 +63,13 @@ class ContraintesIT extends SocleIntegration {
     }
 
     @ParameterizedTest
-    @CsvSource({",BROUILLON", "BROUILLON,SOUMISE", "SOUMISE,BROUILLON"})
-    @DisplayName("RG-02 – T-02.18 : un changement de statut cohérent est accepté")
-    void accepteUnChangement(String ancien, String nouveau) {
+    @CsvSource({",BROUILLON,", "BROUILLON,SOUMISE,", "SOUMISE,BROUILLON,Motif", "SOUMISE,PUBLIEE,"})
+    @DisplayName("RG-02, I-05 – T-02.18, T-03.17 : un changement de statut cohérent est accepté")
+    void accepteUnChangement(String ancien, String nouveau, String motif) {
         insererOffre("t", "d", "l", 1, 1);
 
-        assertThatCode(() -> insererChangement("paul.garnier", ancien, nouveau)).doesNotThrowAnyException();
+        assertThatCode(() -> insererChangement("paul.garnier", ancien, nouveau, motif))
+                .doesNotThrowAnyException();
     }
 
     @ParameterizedTest
@@ -78,14 +79,34 @@ class ContraintesIT extends SocleIntegration {
     void refuseUnChangement(String auteur, String ancien, String nouveau) {
         insererOffre("t", "d", "l", 1, 1);
 
-        refuse(() -> insererChangement(auteur, ancien, nouveau));
+        refuse(() -> insererChangement(auteur, ancien, nouveau, null));
     }
 
-    private void insererChangement(String auteur, String ancien, String nouveau) {
+    @ParameterizedTest
+    @CsvSource({"SOUMISE,BROUILLON,", ",BROUILLON,Motif", "BROUILLON,SOUMISE,Motif", "SOUMISE,PUBLIEE,Motif"})
+    @DisplayName("I-05 – T-03.17 : un motif manquant pour un refus, ou présent ailleurs, est refusé")
+    void verifieLaPresenceDuMotif(String ancien, String nouveau, String motif) {
+        insererOffre("t", "d", "l", 1, 1);
+
+        refuse(() -> insererChangement("claire.fontaine", ancien, nouveau, motif));
+    }
+
+    @Test
+    @DisplayName("I-05 – T-03.17 : un motif contient 1 000 caractères au plus")
+    void verifieLaLongueurDuMotif() {
+        insererOffre("t", "d", "l", 1, 1);
+
+        assertThatCode(() -> insererChangement("claire.fontaine", "SOUMISE", "BROUILLON", "m".repeat(1000)))
+                .doesNotThrowAnyException();
+        refuse(() -> insererChangement("claire.fontaine", "SOUMISE", "BROUILLON", "m".repeat(1001)));
+    }
+
+    private void insererChangement(String auteur, String ancien, String nouveau, String motif) {
         jdbc.update("""
-                INSERT INTO changement_offre (offre_id, auteur_id, date_heure, ancien_statut, nouveau_statut)
+                INSERT INTO changement_offre (offre_id, auteur_id, date_heure, ancien_statut, nouveau_statut,
+                                              motif)
                 VALUES ((SELECT MIN(id) FROM offre), (SELECT id FROM utilisateur WHERE identifiant = ?),
-                        CURRENT_TIMESTAMP, ?, ?)""", auteur, ancien, nouveau);
+                        CURRENT_TIMESTAMP, ?, ?, ?)""", auteur, ancien, nouveau, motif);
     }
 
     private static void refuse(Runnable insertion) {

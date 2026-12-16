@@ -64,6 +64,8 @@ public class JeuDeDonnees {
         utilisateurs.save(new Utilisateur("marc.dubreuil", "Marc", "Dubreuil", hache, Role.TUTEUR, null, alize));
         utilisateurs.save(new Utilisateur("claire.fontaine", "Claire", "Fontaine", hache, Role.RESPONSABLE,
                 informatique, null));
+        utilisateurs.save(new Utilisateur("yves.marchand", "Yves", "Marchand", hache, Role.RESPONSABLE,
+                gestion, null));
     }
 
     public Long offreInformatique(String titre, String description, String lieu, StatutOffre statut) {
@@ -78,6 +80,14 @@ public class JeuDeDonnees {
     public Long brouillonDePaul(String titre) {
         ContenuOffre contenu = new ContenuOffre(titre, "Participer à un projet", 12, "Orléans", 2);
         return offres.save(Offre.creer(contenu, informatique, paul, Instant.now())).getId();
+    }
+
+    /** Une offre de Novatek soumise à Informatique, créée et soumise par Paul avec son historique. */
+    public Long offreSoumise(String titre) {
+        Offre offre = Offre.creer(new ContenuOffre(titre, "Participer à un projet", 12, "Orléans", 2),
+                informatique, paul, Instant.now());
+        offre.soumettre(paul, Instant.now());
+        return offres.save(offre).getId();
     }
 
     public Long idInformatique() {

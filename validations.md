@@ -16,3 +16,4 @@ Type : plan ou résultat. Décision : VALIDÉ, VALIDÉ AVEC MODIFICATIONS, ACCEP
 | 2026-12-16 | US-01 | résultat | US-01, story complète : 64 tests, quality gate passée | ACCEPTÉ | S6437 : faux positif, marqué comme tel dans SonarQube. | AF |
 | 2026-12-16 | US-02 | plan | US-02, plans d'implémentation et de tests : 18 tests, 4 questions | VALIDÉ | – | AF |
 | 2026-12-16 | US-02 | résultat | US-02, story complète : 139 tests, quality gate passée | ACCEPTÉ | – | AF |
+| 2026-12-16 | US-03 | plan | US-03, plans d'implémentation et de tests : 18 tests, 4 questions | VALIDÉ | – | AF |

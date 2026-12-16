@@ -22,6 +22,8 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 
 /** Les requêtes partent d'autres fils d'exécution, pendant que le test tient le verrou de l'offre. */
 class SoumissionSimultaneeIT extends SocleEntreprise {
@@ -77,6 +79,39 @@ class SoumissionSimultaneeIT extends SocleEntreprise {
         reponse.andExpect(redirectedUrl("/"));
         lire("/", paul).andExpect(content().string(containsString("Réessayez")));
         assertThat(etatDesOffres()).isEqualTo(avant);
+    }
+
+    @Test
+    @DisplayName("CA-03.1, CA-03.2 – T-03.16 : publier et refuser en même temps ne donnent qu'une décision (D-16)")
+    void decideUneSeuleFois() throws Exception {
+        Long id = donnees.offreSoumise("Développeur Java");
+        String adresse = "/filiere/offres/" + id;
+        MockHttpSession claire = connecter("claire.fontaine");
+        MockHttpSession autreSession = connecter("claire.fontaine");
+        MultiValueMap<String, String> motif = new LinkedMultiValueMap<>();
+        motif.add("motif", "Préciser les missions");
+
+        List<Future<ResultActions>> reponses = enTenantLeVerrou(id, () -> {
+            List<Future<ResultActions>> envois = List.of(
+                    fils.submit(() -> envoyer(adresse + "/publier", new LinkedMultiValueMap<>(), claire)),
+                    fils.submit(() -> envoyer(adresse + "/refuser", motif, autreSession)));
+            for (Future<ResultActions> envoi : envois) {
+                assertThatThrownBy(() -> envoi.get(ATTENTE_COURTE_MS, TimeUnit.MILLISECONDS))
+                        .isInstanceOf(TimeoutException.class);
+            }
+            return envois;
+        });
+
+        boolean publiee = estConfirmee(reponses.get(0));
+        boolean refusee = estConfirmee(reponses.get(1));
+        assertThat(publiee).isNotEqualTo(refusee);
+        assertThat(jdbc.queryForObject("SELECT statut FROM offre WHERE id = ?", String.class, id))
+                .isEqualTo(publiee ? "PUBLIEE" : "BROUILLON");
+        assertThat(nombreDeChangements(id)).isEqualTo(3);
+    }
+
+    private static boolean estConfirmee(Future<ResultActions> reponse) throws Exception {
+        return reponse.get(10, TimeUnit.SECONDS).andReturn().getFlashMap().containsKey("confirmation");
     }
 
     private <T> T enTenantLeVerrou(Long id, Callable<T> action) {
