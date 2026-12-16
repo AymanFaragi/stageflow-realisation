@@ -1,0 +1,85 @@
+package fr.stageflow.persistance;
+
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import fr.stageflow.SocleIntegration;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+/** T-01.16 : la base refuse elle-même les données invalides (I-01, I-02, I-04). */
+class ContraintesIT extends SocleIntegration {
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @ParameterizedTest
+    @CsvSource({"1,1", "52,1", "1,50", "52,50"})
+    @DisplayName("I-04 – T-01.16 : durée et postes aux limites sont acceptés")
+    void accepteLesLimites(int duree, int postes) {
+        assertThatCode(() -> insererOffre("t", "d", "l", duree, postes)).doesNotThrowAnyException();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0,1", "53,1", "1,0", "1,51"})
+    @DisplayName("I-04 – T-01.16 : durée et postes hors limites sont refusés")
+    void refuseHorsLimites(int duree, int postes) {
+        refuse(() -> insererOffre("t", "d", "l", duree, postes));
+    }
+
+    @Test
+    @DisplayName("I-04 – T-01.16 : les longueurs maximales sont acceptées, un caractère de plus est refusé")
+    void verifieLesLongueurs() {
+        assertThatCode(() -> insererOffre("t".repeat(150), "d".repeat(5000), "l".repeat(100), 1, 1))
+                .doesNotThrowAnyException();
+        refuse(() -> insererOffre("t".repeat(151), "d", "l", 1, 1));
+        refuse(() -> insererOffre("t", "d".repeat(5001), "l", 1, 1));
+        refuse(() -> insererOffre("t", "d", "l".repeat(101), 1, 1));
+        refuse(() -> insererOffre(null, "d", "l", 1, 1));
+    }
+
+    @Test
+    @DisplayName("I-01 – T-01.16 : deux comptes ne peuvent pas avoir le même identifiant")
+    void refuseLIdentifiantEnDouble() {
+        refuse(() -> insererUtilisateur("lina.morel", "ETUDIANT", true, false));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ETUDIANT", "RESPONSABLE", "TUTEUR"})
+    @DisplayName("I-02 – T-01.16 : le rattachement doit correspondre au rôle")
+    void verifieLeRattachement(String role) {
+        boolean tuteur = "TUTEUR".equals(role);
+
+        assertThatCode(() -> insererUtilisateur("correct", role, !tuteur, tuteur)).doesNotThrowAnyException();
+        refuse(() -> insererUtilisateur("inverse", role, tuteur, !tuteur));
+        refuse(() -> insererUtilisateur("double", role, true, true));
+        refuse(() -> insererUtilisateur("aucun", role, false, false));
+    }
+
+    private static void refuse(Runnable insertion) {
+        assertThatThrownBy(insertion::run).isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    private void insererOffre(String titre, String description, String lieu, int duree, int postes) {
+        jdbc.update("""
+                INSERT INTO offre (titre, description, lieu, duree_semaines, nombre_postes, statut, filiere_id,
+                                   entreprise_id, version)
+                VALUES (?, ?, ?, ?, ?, 'BROUILLON', (SELECT MIN(id) FROM filiere),
+                        (SELECT MIN(id) FROM entreprise), 0)""", titre, description, lieu, duree, postes);
+    }
+
+    private void insererUtilisateur(String identifiant, String role, boolean filiere, boolean entreprise) {
+        Long idFiliere = filiere ? jdbc.queryForObject("SELECT MIN(id) FROM filiere", Long.class) : null;
+        Long idEntreprise = entreprise ? jdbc.queryForObject("SELECT MIN(id) FROM entreprise", Long.class) : null;
+        jdbc.update("""
+                INSERT INTO utilisateur (identifiant, prenom, nom, mot_de_passe_hache, role, filiere_id,
+                                         entreprise_id)
+                VALUES (?, 'Prénom', 'Nom', 'hache', ?, ?, ?)""", identifiant, role, idFiliere, idEntreprise);
+    }
+}

@@ -1,0 +1,76 @@
+package fr.stageflow;
+
+import fr.stageflow.domaine.ContenuOffre;
+import fr.stageflow.domaine.Entreprise;
+import fr.stageflow.domaine.Filiere;
+import fr.stageflow.domaine.Offre;
+import fr.stageflow.domaine.Role;
+import fr.stageflow.domaine.StatutOffre;
+import fr.stageflow.domaine.Utilisateur;
+import fr.stageflow.persistance.EntrepriseRepository;
+import fr.stageflow.persistance.FiliereRepository;
+import fr.stageflow.persistance.OffreRepository;
+import fr.stageflow.persistance.UtilisateurRepository;
+import java.util.UUID;
+import org.springframework.boot.test.context.TestComponent;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+/** Seul endroit où les tests créent leurs données. Toutes sont fictives. */
+@TestComponent
+public class JeuDeDonnees {
+
+    /** Tiré au hasard à chaque lancement : aucun mot de passe n'est écrit dans le code. */
+    public static final String MOT_DE_PASSE = UUID.randomUUID().toString();
+
+    private final FiliereRepository filieres;
+    private final EntrepriseRepository entreprises;
+    private final UtilisateurRepository utilisateurs;
+    private final OffreRepository offres;
+    private final PasswordEncoder encodeur;
+    private final JdbcTemplate jdbc;
+
+    private Filiere informatique;
+    private Filiere gestion;
+    private Entreprise novatek;
+
+    public JeuDeDonnees(FiliereRepository filieres, EntrepriseRepository entreprises,
+            UtilisateurRepository utilisateurs, OffreRepository offres, PasswordEncoder encodeur,
+            JdbcTemplate jdbc) {
+        this.filieres = filieres;
+        this.entreprises = entreprises;
+        this.utilisateurs = utilisateurs;
+        this.offres = offres;
+        this.encodeur = encodeur;
+        this.jdbc = jdbc;
+    }
+
+    /** Vide la base, puis crée deux filières, une entreprise et un compte par rôle. */
+    public void reinitialiser() {
+        for (String table : new String[] {"offre", "utilisateur", "filiere", "entreprise"}) {
+            jdbc.execute("DELETE FROM " + table);
+        }
+        informatique = filieres.save(new Filiere("Informatique"));
+        gestion = filieres.save(new Filiere("Gestion"));
+        novatek = entreprises.save(new Entreprise("Novatek"));
+        String hache = encodeur.encode(MOT_DE_PASSE);
+        utilisateurs.save(new Utilisateur("lina.morel", "Lina", "Morel", hache, Role.ETUDIANT, informatique, null));
+        utilisateurs.save(new Utilisateur("paul.garnier", "Paul", "Garnier", hache, Role.TUTEUR, null, novatek));
+        utilisateurs.save(new Utilisateur("claire.fontaine", "Claire", "Fontaine", hache, Role.RESPONSABLE,
+                informatique, null));
+    }
+
+    public Long offreInformatique(String titre, String description, String lieu, StatutOffre statut) {
+        return offres.save(offre(titre, description, lieu, statut, informatique, novatek)).getId();
+    }
+
+    public Long offreGestion(String titre, StatutOffre statut) {
+        return offres.save(offre(titre, "Missions variées", "Blois", statut, gestion, novatek)).getId();
+    }
+
+    /** Une offre en mémoire, sans base. */
+    public static Offre offre(String titre, String description, String lieu, StatutOffre statut, Filiere filiere,
+            Entreprise entreprise) {
+        return new Offre(new ContenuOffre(titre, description, 12, lieu, 2), filiere, entreprise, statut);
+    }
+}

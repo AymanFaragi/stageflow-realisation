@@ -1,0 +1,92 @@
+package fr.stageflow.demonstration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
+import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
+
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class DonneesDemonstrationIT {
+
+    private static final String MOT_DE_PASSE = UUID.randomUUID().toString();
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @Autowired
+    private MockMvc mvc;
+
+    @DynamicPropertySource
+    static void fixerLeMotDePasse(DynamicPropertyRegistry proprietes) {
+        proprietes.add("STAGEFLOW_DEMO_PASSWORD", () -> MOT_DE_PASSE);
+    }
+
+    @Test
+    @DisplayName("CA-01.1 – T-01.15 : les comptes sont ceux de donnees.md § 6")
+    void creeLesComptes() {
+        assertThat(lignes("""
+                SELECT u.identifiant || '|' || u.prenom || ' ' || u.nom || '|' || u.role || '|'
+                       || COALESCE(f.nom, e.nom)
+                FROM utilisateur u LEFT JOIN filiere f ON f.id = u.filiere_id
+                     LEFT JOIN entreprise e ON e.id = u.entreprise_id""")).containsExactlyInAnyOrder(
+                "lina.morel|Lina Morel|ETUDIANT|Informatique",
+                "hugo.bernard|Hugo Bernard|ETUDIANT|Informatique",
+                "ines.caron|Inès Caron|ETUDIANT|Informatique",
+                "noe.lambert|Noé Lambert|ETUDIANT|Informatique",
+                "sacha.petit|Sacha Petit|ETUDIANT|Gestion",
+                "paul.garnier|Paul Garnier|TUTEUR|Novatek",
+                "nadia.leroux|Nadia Leroux|TUTEUR|Novatek",
+                "marc.dubreuil|Marc Dubreuil|TUTEUR|Alizé Conseil",
+                "claire.fontaine|Claire Fontaine|RESPONSABLE|Informatique",
+                "yves.marchand|Yves Marchand|RESPONSABLE|Gestion");
+    }
+
+    @Test
+    @DisplayName("CA-01.1 – T-01.15 : les offres sont celles de donnees.md § 6")
+    void creeLesOffres() {
+        assertThat(lignes("""
+                SELECT o.titre || '|' || e.nom || '|' || f.nom || '|' || o.lieu || '|' || o.duree_semaines || '|'
+                       || o.nombre_postes || '|' || o.statut
+                FROM offre o JOIN filiere f ON f.id = o.filiere_id
+                     JOIN entreprise e ON e.id = o.entreprise_id""")).containsExactlyInAnyOrder(
+                "Développeur web|Novatek|Informatique|Tours|12|2|PUBLIEE",
+                "Testeur logiciel|Novatek|Informatique|Orléans|10|1|PUBLIEE",
+                "Administrateur réseau|Alizé Conseil|Informatique|Blois|16|1|PUBLIEE",
+                "Analyste de données|Alizé Conseil|Informatique|Orléans|24|3|PUBLIEE",
+                "Intégrateur web|Novatek|Informatique|Bourges|8|1|PUBLIEE",
+                "Support technique|Novatek|Informatique|Orléans|12|1|POURVUE",
+                "Développeur mobile|Alizé Conseil|Informatique|Tours|20|2|SOUMISE",
+                "Architecte cloud|Novatek|Informatique|Orléans|24|1|BROUILLON",
+                "Assistanat comptable|Alizé Conseil|Gestion|Blois|8|1|PUBLIEE",
+                "Contrôle de gestion|Novatek|Gestion|Tours|16|1|SOUMISE");
+        assertThat(lignes("SELECT titre FROM offre WHERE LOWER(description) LIKE '%java%'")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("CA-01.1 – T-01.15 : les mots de passe sont hachés et chaque compte peut se connecter")
+    void connecteChaqueCompte() throws Exception {
+        assertThat(lignes("SELECT mot_de_passe_hache FROM utilisateur"))
+                .allSatisfy(hache -> assertThat(hache).startsWith("$2").doesNotContain(MOT_DE_PASSE));
+
+        for (String identifiant : lignes("SELECT identifiant FROM utilisateur")) {
+            mvc.perform(formLogin("/connexion").user("identifiant", identifiant)
+                    .password("motDePasse", MOT_DE_PASSE)).andExpect(authenticated().withUsername(identifiant));
+        }
+    }
+
+    private List<String> lignes(String sql) {
+        return jdbc.queryForList(sql, String.class);
+    }
+}
