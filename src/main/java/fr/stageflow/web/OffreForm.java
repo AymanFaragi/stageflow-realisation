@@ -62,10 +62,8 @@ public class OffreForm {
         return description;
     }
 
-    /** Chaque retour à la ligne, envoyé en deux caractères, est ramené à un seul avant le contrôle de longueur. */
     public void setDescription(String description) {
-        this.description = description == null ? null
-                : viderSiBlanc(description.replace("\r\n", "\n").replace('\r', '\n'));
+        this.description = normaliser(description);
     }
 
     public Long getFiliereId() {
@@ -98,6 +96,11 @@ public class OffreForm {
 
     public void setNombrePostes(Integer nombrePostes) {
         this.nombrePostes = nombrePostes;
+    }
+
+    /** Chaque retour à la ligne, envoyé en deux caractères, est ramené à un seul avant le contrôle de longueur. */
+    static String normaliser(String texte) {
+        return texte == null ? null : viderSiBlanc(texte.replace("\r\n", "\n").replace('\r', '\n'));
     }
 
     /** {@code NotBlank} ne reconnaît pas les espaces typographiques, que le domaine refuse : le champ est vidé. */

@@ -96,3 +96,7 @@ dt { font-weight: 600; }
 dd { margin: 0; }
 
 .texte-saisi { white-space: pre-line; overflow-wrap: anywhere; }
+td.texte-saisi { min-width: 12rem; }
+
+/* Sur un écran étroit, un tableau large défile au lieu de déborder de la page. */
+.defilement { overflow-x: auto; }

@@ -8,7 +8,6 @@ import fr.stageflow.application.VersionPerimeeException;
 import fr.stageflow.domaine.RegleNonRespecteeException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -30,7 +29,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping("/entreprise/offres")
 public class OffreEntrepriseController {
 
-    private static final ZoneId PARIS = ZoneId.of("Europe/Paris");
     private static final String VUE_FORMULAIRE = "entreprise/formulaire";
     private static final String VERS_OFFRE = "redirect:/entreprise/offres/{id}";
     private static final String FILIERES = "filieres";
@@ -52,7 +50,6 @@ public class OffreEntrepriseController {
     public String consulter(@PathVariable Long id, @AuthenticationPrincipal UtilisateurConnecte tuteur,
             Model modele) {
         modele.addAttribute("offre", offres.consulter(id, tuteur));
-        modele.addAttribute("fuseau", PARIS);
         return "entreprise/detail";
     }
 

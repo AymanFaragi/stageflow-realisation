@@ -11,7 +11,7 @@ public record ContenuOffre(String titre, String description, int dureeSemaines, 
         verifierNombre("nombre de postes", nombrePostes, LimitesOffre.POSTES_MIN, LimitesOffre.POSTES_MAX);
     }
 
-    private static void verifierTexte(String champ, String texte, int maximum) {
+    static void verifierTexte(String champ, String texte, int maximum) {
         if (texte == null || texte.isBlank() || texte.length() > maximum) {
             throw new RegleNonRespecteeException(
                     "Champ « %s » : de 1 à %d caractères.".formatted(champ, maximum));

@@ -5,7 +5,7 @@
 <section>
   <p class="message erreur" role="alert" th:if="${erreur}" th:text="${erreur}">Erreur</p>
   <p th:if="${utilisateur.role.name() == 'TUTEUR'}"><a th:href="@{/entreprise/offres}">Offres de mon entreprise</a></p>
-  <p th:unless="${utilisateur.role.name() == 'TUTEUR'}">Aucune fonction n’est encore disponible pour votre rôle.</p>
+  <p th:if="${utilisateur.role.name() == 'RESPONSABLE'}"><a th:href="@{/filiere/offres}">Offres de ma filière</a></p>
 </section>
 </body>
 </html>

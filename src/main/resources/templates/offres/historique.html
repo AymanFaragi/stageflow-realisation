@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Historique d'une offre, partagé par les pages du tuteur et du responsable. Il contient les motifs de refus :
+     un étudiant ne doit jamais le recevoir tel quel (D-27). -->
+<th:block th:fragment="historique(lignes)">
+  <h2>Historique</h2>
+  <p th:if="${lignes.empty}">Aucun changement de statut n’est enregistré pour cette offre.</p>
+  <div class="defilement" th:unless="${lignes.empty}">
+    <table>
+      <caption>Changements de statut, à l’heure de Paris</caption>
+      <thead>
+        <tr>
+          <th scope="col">Date et heure</th>
+          <th scope="col">Auteur</th>
+          <th scope="col">Ancien statut</th>
+          <th scope="col">Nouveau statut</th>
+          <th scope="col">Motif</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="ligne : ${lignes}">
+          <td th:text="${#temporals.format(ligne.dateHeure.atZone(fuseau), 'dd/MM/yyyy HH:mm')}">Date</td>
+          <td th:text="${ligne.auteur}">Auteur</td>
+          <td th:text="${ligne.ancienStatut == null} ? 'aucun' : #{|statut.offre.${ligne.ancienStatut}|}">Ancien</td>
+          <td th:text="#{|statut.offre.${ligne.nouveauStatut}|}">Nouveau</td>
+          <td class="texte-saisi" th:text="${ligne.motif} ?: '–'">Motif</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</th:block>
+</body>
+</html>

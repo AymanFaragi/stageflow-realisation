@@ -1,7 +1,6 @@
 package fr.stageflow.demonstration;
 
 import static fr.stageflow.domaine.StatutOffre.POURVUE;
-import static fr.stageflow.domaine.StatutOffre.PUBLIEE;
 
 import fr.stageflow.domaine.ContenuOffre;
 import fr.stageflow.domaine.Entreprise;
@@ -73,7 +72,7 @@ public class DonneesDemonstration implements ApplicationRunner {
                 comptes(encodeur.encode(motDePasse), informatique, gestion, novatek, alize));
         Map<String, Utilisateur> parIdentifiant = comptes.stream()
                 .collect(Collectors.toMap(Utilisateur::getIdentifiant, Function.identity()));
-        offres.saveAll(offres(informatique, gestion, novatek, alize, parIdentifiant));
+        offres.saveAll(offres(informatique, gestion, novatek, parIdentifiant));
 
         afficher(comptes, choisi ? "fixé par STAGEFLOW_DEMO_PASSWORD" : motDePasse);
     }
@@ -109,42 +108,43 @@ public class DonneesDemonstration implements ApplicationRunner {
     }
 
     private static List<Offre> offres(Filiere informatique, Filiere gestion, Entreprise novatek,
-            Entreprise alize, Map<String, Utilisateur> comptes) {
-        Instant maintenant = Instant.now();
+            Map<String, Utilisateur> comptes) {
         Utilisateur paul = comptes.get("paul.garnier");
         Utilisateur nadia = comptes.get("nadia.leroux");
         Utilisateur marc = comptes.get("marc.dubreuil");
+        Utilisateur claire = comptes.get("claire.fontaine");
+        Utilisateur yves = comptes.get("yves.marchand");
         return List.of(
-                new Offre(new ContenuOffre("Développeur web",
+                publiee(new ContenuOffre("Développeur web",
                         "Créer les pages du site interne et corriger les anomalies signalées.", 12, TOURS, 2),
-                        informatique, novatek, PUBLIEE),
-                new Offre(new ContenuOffre("Testeur logiciel",
+                        informatique, paul, claire, ilYA(28)),
+                publiee(new ContenuOffre("Testeur logiciel",
                         "Écrire et exécuter les scénarios de recette d'une application de gestion.", 10,
-                        ORLEANS, 1), informatique, novatek, PUBLIEE),
-                new Offre(new ContenuOffre("Administrateur réseau",
+                        ORLEANS, 1), informatique, nadia, claire, ilYA(27)),
+                publiee(new ContenuOffre("Administrateur réseau",
                         "Surveiller le réseau de l'agence et documenter son installation.", 16, "Blois", 1),
-                        informatique, alize, PUBLIEE),
-                new Offre(new ContenuOffre("Analyste de données",
+                        informatique, marc, claire, ilYA(26)),
+                publiee(new ContenuOffre("Analyste de données",
                         "Préparer des tableaux de suivi à partir des données de vente.", 24, ORLEANS, 3),
-                        informatique, alize, PUBLIEE),
-                new Offre(new ContenuOffre("Intégrateur web",
+                        informatique, marc, claire, ilYA(25)),
+                publiee(new ContenuOffre("Intégrateur web",
                         "Transformer des maquettes en pages accessibles.", 8, "Bourges", 1),
-                        informatique, novatek, PUBLIEE),
+                        informatique, paul, claire, ilYA(24)),
                 new Offre(new ContenuOffre("Support technique",
                         "Répondre aux demandes des utilisateurs et suivre leur résolution.", 12, ORLEANS, 1),
                         informatique, novatek, POURVUE),
                 soumise(new ContenuOffre("Développeur mobile",
                         "Ajouter des écrans à une application de prise de rendez-vous.", 20, TOURS, 2),
-                        informatique, marc, maintenant.minus(6, ChronoUnit.DAYS)),
-                Offre.creer(new ContenuOffre("Architecte cloud",
+                        informatique, marc, ilYA(6)),
+                refusee(new ContenuOffre("Architecte cloud",
                         "Participer à la migration des serveurs.", 24, ORLEANS, 1),
-                        informatique, paul, maintenant.minus(9, ChronoUnit.DAYS)),
-                new Offre(new ContenuOffre("Assistanat comptable",
+                        informatique, paul, claire, ilYA(9)),
+                publiee(new ContenuOffre("Assistanat comptable",
                         "Saisir les factures et préparer les rapprochements bancaires.", 8, "Blois", 1),
-                        gestion, alize, PUBLIEE),
+                        gestion, marc, yves, ilYA(23)),
                 soumise(new ContenuOffre("Contrôle de gestion",
                         "Suivre les budgets et expliquer les écarts.", 16, TOURS, 1),
-                        gestion, nadia, maintenant.minus(4, ChronoUnit.DAYS)));
+                        gestion, nadia, ilYA(4)));
     }
 
     /** Une offre créée à la date donnée, puis soumise le lendemain par le même tuteur. */
@@ -152,5 +152,25 @@ public class DonneesDemonstration implements ApplicationRunner {
         Offre offre = Offre.creer(contenu, filiere, tuteur, creation);
         offre.soumettre(tuteur, creation.plus(1, ChronoUnit.DAYS));
         return offre;
+    }
+
+    /** Une offre soumise, puis publiée le surlendemain de sa création. */
+    private static Offre publiee(ContenuOffre contenu, Filiere filiere, Utilisateur tuteur, Utilisateur responsable,
+            Instant creation) {
+        Offre offre = soumise(contenu, filiere, tuteur, creation);
+        offre.publier(responsable, creation.plus(2, ChronoUnit.DAYS));
+        return offre;
+    }
+
+    /** Une offre soumise, puis refusée le surlendemain de sa création. */
+    private static Offre refusee(ContenuOffre contenu, Filiere filiere, Utilisateur tuteur, Utilisateur responsable,
+            Instant creation) {
+        Offre offre = soumise(contenu, filiere, tuteur, creation);
+        offre.refuser("Préciser les missions confiées", responsable, creation.plus(2, ChronoUnit.DAYS));
+        return offre;
+    }
+
+    private static Instant ilYA(int jours) {
+        return Instant.now().minus(jours, ChronoUnit.DAYS);
     }
 }

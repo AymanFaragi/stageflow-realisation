@@ -32,17 +32,20 @@ public class ChangementOffre {
     @Enumerated(EnumType.STRING)
     private StatutOffre nouveauStatut;
 
+    private String motif;
+
     protected ChangementOffre() {
         // Requis par JPA.
     }
 
     ChangementOffre(Offre offre, Utilisateur auteur, Instant dateHeure, StatutOffre ancienStatut,
-            StatutOffre nouveauStatut) {
+            StatutOffre nouveauStatut, String motif) {
         this.offre = offre;
         this.auteur = auteur;
         this.dateHeure = dateHeure;
         this.ancienStatut = ancienStatut;
         this.nouveauStatut = nouveauStatut;
+        this.motif = motif;
     }
 
     public Utilisateur getAuteur() {
@@ -60,5 +63,10 @@ public class ChangementOffre {
 
     public StatutOffre getNouveauStatut() {
         return nouveauStatut;
+    }
+
+    /** Présent seulement pour un refus, de soumise à brouillon (D-25). */
+    public String getMotif() {
+        return motif;
     }
 }

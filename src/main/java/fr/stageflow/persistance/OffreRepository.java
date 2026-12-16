@@ -16,6 +16,10 @@ public interface OffreRepository extends JpaRepository<Offre, Long> {
     @EntityGraph(attributePaths = "entreprise")
     List<Offre> findByFiliereIdAndStatut(Long filiereId, StatutOffre statut);
 
+    /** Les offres d'une filière, sauf celles du statut donné, avec leur entreprise. */
+    @EntityGraph(attributePaths = "entreprise")
+    List<Offre> findByFiliereIdAndStatutNot(Long filiereId, StatutOffre statut);
+
     /** La filière est affichée pour chaque offre de la liste. */
     @EntityGraph(attributePaths = "filiere")
     List<Offre> findByEntrepriseId(Long entrepriseId);

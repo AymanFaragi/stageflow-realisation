@@ -4,6 +4,7 @@ import fr.stageflow.application.ObjetIntrouvableException;
 import fr.stageflow.application.UtilisateurConnecte;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.time.ZoneId;
 import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -15,9 +16,17 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @ControllerAdvice
 public class ReglagesCommuns {
 
+    private static final ZoneId PARIS = ZoneId.of("Europe/Paris");
+
     @ModelAttribute("utilisateur")
     public UtilisateurConnecte utilisateur(@AuthenticationPrincipal UtilisateurConnecte utilisateur) {
         return utilisateur;
+    }
+
+    /** Les dates sont affichées à l'heure de Paris (D-29). */
+    @ModelAttribute("fuseau")
+    public ZoneId fuseau() {
+        return PARIS;
     }
 
     @ExceptionHandler(ObjetIntrouvableException.class)

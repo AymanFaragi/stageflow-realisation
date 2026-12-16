@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{gabarit :: page(${offre.contenu.titre}, ~{::section})}">
+<body>
+<section>
+  <p class="message" role="status" th:if="${confirmation}" th:text="${confirmation}">Confirmation</p>
+  <p class="message erreur" role="alert" th:if="${erreur}" th:text="${erreur}">Erreur</p>
+  <p class="message erreur" role="alert" th:if="${#fields.hasErrors('${refusForm.*}')}">
+    L’offre n’est pas refusée. Corrigez le motif.
+  </p>
+  <dl>
+    <dt>Statut</dt>
+    <dd th:text="#{|statut.offre.${offre.statut}|}">Statut</dd>
+    <th:block th:replace="~{offres/contenu :: caracteristiques(${offre.contenu})}"/>
+  </dl>
+  <th:block th:replace="~{offres/contenu :: description(${offre.contenu})}"/>
+  <th:block th:if="${offre.aDecider}">
+    <h2>Publier</h2>
+    <p>Une fois publiée, l’offre est visible par les étudiants de la filière et ne peut plus être retirée.</p>
+    <form method="post" th:action="@{/filiere/offres/{id}/publier(id=${offre.id})}">
+      <button type="submit">Publier l’offre</button>
+    </form>
+    <h2>Refuser</h2>
+    <p>L’offre redevient un brouillon. L’entreprise lit le motif et peut la corriger.</p>
+    <form method="post" class="colonne large" novalidate th:object="${refusForm}"
+          th:action="@{/filiere/offres/{id}/refuser(id=${offre.id})}">
+      <label for="motif">Motif du refus (obligatoire, 1 000 caractères au plus)</label>
+      <textarea id="motif" name="motif" rows="4" th:text="*{motif}"
+             th:aria-invalid="${#fields.hasErrors('motif')} ? 'true'"
+             th:aria-describedby="${#fields.hasErrors('motif')} ? 'motif-erreur'"></textarea>
+      <p class="erreur-champ" id="motif-erreur" th:if="${#fields.hasErrors('motif')}" th:errors="*{motif}">Erreur</p>
+      <div class="actions">
+        <button type="submit" class="secondaire">Refuser l’offre</button>
+      </div>
+    </form>
+  </th:block>
+  <th:block th:replace="~{offres/historique :: historique(${offre.historique})}"/>
+  <p><a th:href="@{/filiere/offres}">Retour aux offres de ma filière</a></p>
+</section>
+</body>
+</html>

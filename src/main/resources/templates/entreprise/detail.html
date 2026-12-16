@@ -5,6 +5,10 @@
 <section>
   <p class="message" role="status" th:if="${confirmation}" th:text="${confirmation}">Confirmation</p>
   <p class="message erreur" role="alert" th:if="${erreur}" th:text="${erreur}">Erreur</p>
+  <th:block th:if="${offre.motifRefus}">
+    <h2>Motif du refus</h2>
+    <p class="message texte-saisi" th:text="${offre.motifRefus}">Motif</p>
+  </th:block>
   <dl>
     <dt>Statut</dt>
     <dd th:text="#{|statut.offre.${offre.statut}|}">Statut</dd>
@@ -22,27 +26,7 @@
       </form>
     </div>
   </th:block>
-  <h2>Historique</h2>
-  <p th:if="${offre.historique.empty}">Aucun changement de statut n’est enregistré pour cette offre.</p>
-  <table th:unless="${offre.historique.empty}">
-    <caption>Changements de statut, à l’heure de Paris</caption>
-    <thead>
-      <tr>
-        <th scope="col">Date et heure</th>
-        <th scope="col">Auteur</th>
-        <th scope="col">Ancien statut</th>
-        <th scope="col">Nouveau statut</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr th:each="ligne : ${offre.historique}">
-        <td th:text="${#temporals.format(ligne.dateHeure.atZone(fuseau), 'dd/MM/yyyy HH:mm')}">Date</td>
-        <td th:text="${ligne.auteur}">Auteur</td>
-        <td th:text="${ligne.ancienStatut == null} ? 'aucun' : #{|statut.offre.${ligne.ancienStatut}|}">Ancien</td>
-        <td th:text="#{|statut.offre.${ligne.nouveauStatut}|}">Nouveau</td>
-      </tr>
-    </tbody>
-  </table>
+  <th:block th:replace="~{offres/historique :: historique(${offre.historique})}"/>
   <p><a th:href="@{/entreprise/offres}">Retour aux offres de mon entreprise</a></p>
 </section>
 </body>
