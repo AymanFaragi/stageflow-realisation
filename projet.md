@@ -101,3 +101,6 @@ client n'a été reçue. Une réponse contraire du client l'emporte et modifie l
 | D-21 | EF-05 | La recherche porte sur un texte partiel, sans tenir compte de la casse ni des accents : mot-clé dans le titre ou la description, et lieu. Les deux critères se cumulent. |
 | D-22 | EF-03, EF-06 | Tous les champs sont obligatoires. Durée : 1 à 52 semaines ; postes : 1 à 50 ; titre : 150 caractères ; lieu : 100 ; description et lettre : 5 000. |
 | D-23 | § 6 | H2 est en mémoire : les données de démonstration sont recréées à chaque démarrage. |
+| D-24 | EF-02, RG-02 | Quand l'acceptation d'un étudiant rend une offre pourvue, son nom est enregistré. Le tuteur le voit ; le responsable lit « un étudiant (automatique) ». |
+| D-25 | EF-04 | Le motif de refus d'une offre est obligatoire, limité à 1 000 caractères et visible par les tuteurs de l'entreprise. |
+| D-26 | EF-06, RG-03 | Candidater à une offre pourvue de sa filière est refusé avec un message clair. Pour une offre d'une autre filière, en brouillon ou soumise : 403. |
