@@ -107,3 +107,7 @@ client n'a été reçue. Une réponse contraire du client l'emporte et modifie l
 | D-27 | EF-04, RG-02 | Le motif d'un refus est visible par les tuteurs de l'entreprise et par le responsable de la filière, jamais par un étudiant, même dans l'historique. |
 | D-28 | EF-03 | Si deux tuteurs modifient le même brouillon en même temps, le second enregistrement est refusé avec un message demandant de recharger l'offre. |
 | D-29 | RG-02 | Les dates de l'historique sont stockées en temps universel et affichées à l'heure de Paris. |
+| D-30 | ENF-02 | Une intégration continue GitHub Actions lance `./mvnw verify` à chaque push, sans SonarQube et sans secret. Son fichier est créé dans US-01. |
+| D-31 | ENF-02 | Les tests de bout en bout font partie de `./mvnw verify`. Edge est nécessaire pour cette commande, pas pour lancer l'application. |
+| D-32 | ENF-02 | `./mvnw verify` échoue si moins de 60 % des lignes de `domaine` et `application`, pris ensemble, sont couvertes. |
+| D-33 | EF-05 | La recherche de D-21 se fait en Java, sur les offres que l'étudiant peut voir. Elle est à revoir si une filière dépasse quelques milliers d'offres. |

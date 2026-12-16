@@ -10,3 +10,5 @@ Type : plan ou résultat. Décision : VALIDÉ, VALIDÉ AVEC MODIFICATIONS, ACCEP
 | 2026-12-16 | specification | résultat | `specification.md` : 8 stories, 23 critères, matrice, 2 parcours ; `projet.md` : D-24 à D-26 | ACCEPTÉ | – | AF |
 | 2026-12-16 | donnees | plan | Plan de `donnees.md` : 7 entités, 2 cycles de vie, données de démonstration, 5 questions | VALIDÉ | – | AF |
 | 2026-12-16 | donnees | résultat | `donnees.md` : 7 entités, 2 cycles de vie, 12 invariants, données de démonstration ; `projet.md` : D-27 à D-29 | ACCEPTÉ | – | AF |
+| 2026-12-16 | architecture | plan | Plan de `architecture.md` : 5 paquets, 9 règles AR, sécurité, tests, 4 questions | VALIDÉ AVEC MODIFICATIONS | Question 1 = oui, une intégration continue simple avec GitHub Actions, qui lance ./mvnw verify à chaque push, sans SonarQube et sans secret. Le fichier est créé dans US-01. Recommandations acceptées pour les autres questions. | AF |
+| 2026-12-16 | architecture | résultat | `architecture.md` : 5 paquets, 9 règles AR, sécurité, tests, intégration continue ; `projet.md` : D-30 à D-33 | ACCEPTÉ | – | AF |
