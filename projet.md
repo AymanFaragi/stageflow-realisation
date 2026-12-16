@@ -104,3 +104,6 @@ client n'a été reçue. Une réponse contraire du client l'emporte et modifie l
 | D-24 | EF-02, RG-02 | Quand l'acceptation d'un étudiant rend une offre pourvue, son nom est enregistré. Le tuteur le voit ; le responsable lit « un étudiant (automatique) ». |
 | D-25 | EF-04 | Le motif de refus d'une offre est obligatoire, limité à 1 000 caractères et visible par les tuteurs de l'entreprise. |
 | D-26 | EF-06, RG-03 | Candidater à une offre pourvue de sa filière est refusé avec un message clair. Pour une offre d'une autre filière, en brouillon ou soumise : 403. |
+| D-27 | EF-04, RG-02 | Le motif d'un refus est visible par les tuteurs de l'entreprise et par le responsable de la filière, jamais par un étudiant, même dans l'historique. |
+| D-28 | EF-03 | Si deux tuteurs modifient le même brouillon en même temps, le second enregistrement est refusé avec un message demandant de recharger l'offre. |
+| D-29 | RG-02 | Les dates de l'historique sont stockées en temps universel et affichées à l'heure de Paris. |
