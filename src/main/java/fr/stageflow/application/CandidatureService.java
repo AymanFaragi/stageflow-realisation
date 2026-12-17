@@ -3,13 +3,17 @@ package fr.stageflow.application;
 import fr.stageflow.domaine.Candidature;
 import fr.stageflow.domaine.LimitesCandidature;
 import fr.stageflow.domaine.Offre;
+import fr.stageflow.domaine.StatutCandidature;
 import fr.stageflow.domaine.StatutOffre;
 import fr.stageflow.domaine.Utilisateur;
 import fr.stageflow.persistance.CandidatureRepository;
 import fr.stageflow.persistance.OffreRepository;
+import fr.stageflow.persistance.ReferencesCandidature;
 import fr.stageflow.persistance.UtilisateurRepository;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -87,6 +91,31 @@ public class CandidatureService {
                 candidatures.findByEtudiantId(etudiant.getId()), Instant.now())).getId();
     }
 
+    /**
+     * L'étudiant accepte sa candidature retenue (EF-08). Seuls les identifiants sont lus avant les verrous, pris dans
+     * l'ordre de donnees.md § 4 : l'étudiant, l'offre, puis les candidatures concernées par id croissant. Les règles
+     * sont ensuite vérifiées sur des données relues (D-16).
+     */
+    @PreAuthorize(ETUDIANT)
+    @Transactional
+    public void accepter(Long id, UtilisateurConnecte etudiant) {
+        ReferencesCandidature references = trouvee(candidatures.findReferencesById(id));
+        if (!references.getEtudiantId().equals(etudiant.getId())) {
+            throw new AccessDeniedException("Candidature d'un autre étudiant");
+        }
+        Long offreId = references.getOffreId();
+        trouver(utilisateurs.findVerrouilleById(etudiant.getId()));
+        trouvee(offres.findVerrouilleeById(offreId));
+        Map<Long, Candidature> verrouillees = new HashMap<>();
+        for (Long candidatureId : candidatures.findIdsAVerrouiller(id, etudiant.getId(), offreId,
+                StatutCandidature.actifs()).stream().sorted().toList()) {
+            verrouillees.put(candidatureId, trouvee(candidatures.findVerrouilleeById(candidatureId)));
+        }
+        Candidature acceptee = trouvee(Optional.ofNullable(verrouillees.get(id)));
+        acceptee.accepter(candidatures.findByEtudiantId(etudiant.getId()), candidatures.findByOffreId(offreId),
+                Instant.now());
+    }
+
     /** Une offre pourvue de la filière n'est pas interdite : le domaine explique le refus (D-26). */
     private static Offre autoriser(Optional<Offre> lue, UtilisateurConnecte etudiant) {
         Offre offre = lue.orElseThrow(() -> new ObjetIntrouvableException("Offre inexistante"));
@@ -95,6 +124,11 @@ public class CandidatureService {
             throw new AccessDeniedException("Offre non ouverte à cet étudiant");
         }
         return offre;
+    }
+
+    /** Le verrou est posé par la lecture : l'objet lu sert aussi à vérifier qu'il existe. */
+    private static <T> T trouvee(Optional<T> lue) {
+        return lue.orElseThrow(() -> new ObjetIntrouvableException("Candidature ou offre inexistante"));
     }
 
     private static Utilisateur trouver(Optional<Utilisateur> etudiant) {

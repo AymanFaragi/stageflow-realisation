@@ -56,8 +56,8 @@ public class Offre {
     }
 
     /**
-     * Crée une offre directement dans un statut, sans historique, pour la démonstration et les tests seulement.
-     * US-06 le remplacera par l'action qui pourvoit une offre (RG-02).
+     * Crée une offre directement dans un statut, sans historique, pour les tests seulement. Une offre devient
+     * pourvue par l'acceptation d'un étudiant (RG-02).
      */
     public Offre(ContenuOffre contenu, Filiere filiere, Entreprise entreprise, StatutOffre statut) {
         remplir(contenu, filiere);
@@ -68,7 +68,7 @@ public class Offre {
     /** Crée un brouillon pour l'entreprise du tuteur. */
     public static Offre creer(ContenuOffre contenu, Filiere filiere, Utilisateur tuteur, Instant date) {
         Offre offre = new Offre(contenu, filiere, tuteur.getEntreprise(), null);
-        offre.changerStatut(StatutOffre.BROUILLON, tuteur, date, null);
+        offre.changerStatut(StatutOffre.BROUILLON, tuteur, date, null, false);
         return offre;
     }
 
@@ -81,19 +81,24 @@ public class Offre {
         if (statut != StatutOffre.BROUILLON) {
             throw new RegleNonRespecteeException("Seule une offre en brouillon peut être soumise.");
         }
-        changerStatut(StatutOffre.SOUMISE, tuteur, date, null);
+        changerStatut(StatutOffre.SOUMISE, tuteur, date, null, false);
     }
 
     public void publier(Utilisateur responsable, Instant date) {
         verifierDecisionAttendue();
-        changerStatut(StatutOffre.PUBLIEE, responsable, date, null);
+        changerStatut(StatutOffre.PUBLIEE, responsable, date, null, false);
     }
 
     /** L'offre redevient un brouillon, que l'entreprise peut corriger (D-01). */
     public void refuser(String motif, Utilisateur responsable, Instant date) {
         verifierDecisionAttendue();
         ContenuOffre.verifierTexte("motif", motif, LimitesOffre.MOTIF);
-        changerStatut(StatutOffre.BROUILLON, responsable, date, motif);
+        changerStatut(StatutOffre.BROUILLON, responsable, date, motif, false);
+    }
+
+    /** Le dernier poste vient d'être attribué : seule l'acceptation d'une candidature y mène (D-24). */
+    void pourvoir(Utilisateur etudiant, Instant date) {
+        changerStatut(StatutOffre.POURVUE, etudiant, date, null, true);
     }
 
     /** Le responsable ne publie ou ne refuse qu'une offre soumise (RG-01). */
@@ -128,8 +133,9 @@ public class Offre {
     }
 
     /** Seul moyen de changer le statut : la ligne d'historique est toujours écrite avec lui (RG-02). */
-    private void changerStatut(StatutOffre nouveau, Utilisateur auteur, Instant date, String motif) {
-        historique.add(new ChangementOffre(this, auteur, date, statut, nouveau, motif));
+    private void changerStatut(StatutOffre nouveau, Utilisateur auteur, Instant date, String motif,
+            boolean automatique) {
+        historique.add(new ChangementOffre(this, auteur, date, statut, nouveau, motif, automatique));
         statut = nouveau;
     }
 

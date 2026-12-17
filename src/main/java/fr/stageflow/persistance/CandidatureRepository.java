@@ -1,7 +1,9 @@
 package fr.stageflow.persistance;
 
 import fr.stageflow.domaine.Candidature;
+import fr.stageflow.domaine.StatutCandidature;
 import jakarta.persistence.LockModeType;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -28,4 +30,20 @@ public interface CandidatureRepository extends JpaRepository<Candidature, Long> 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT c FROM Candidature c WHERE c.id = :id")
     Optional<Candidature> findVerrouilleeById(Long id);
+
+    List<Candidature> findByOffreId(Long offreId);
+
+    @Query("SELECT c.offre.id AS offreId, c.etudiant.id AS etudiantId FROM Candidature c WHERE c.id = :id")
+    Optional<ReferencesCandidature> findReferencesById(Long id);
+
+    /**
+     * Les id à verrouiller pour une acceptation : la candidature, puis les candidatures actives de l'étudiant et
+     * celles de l'offre, par id croissant. Seuls les id sont lus : aucune entité n'est chargée avant son verrou.
+     */
+    @Query("""
+            SELECT c.id FROM Candidature c
+            WHERE c.id = :id
+               OR (c.statut IN :actifs AND (c.etudiant.id = :etudiantId OR c.offre.id = :offreId))
+            ORDER BY c.id""")
+    List<Long> findIdsAVerrouiller(Long id, Long etudiantId, Long offreId, Collection<StatutCandidature> actifs);
 }

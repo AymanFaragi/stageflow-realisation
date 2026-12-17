@@ -1,6 +1,7 @@
 package fr.stageflow.application;
 
 import fr.stageflow.domaine.Offre;
+import fr.stageflow.domaine.Role;
 import fr.stageflow.domaine.StatutOffre;
 import java.util.List;
 
@@ -10,6 +11,6 @@ public record OffreFiliereDetail(Long id, StatutOffre statut, boolean aDecider, 
 
     OffreFiliereDetail(Offre offre) {
         this(offre.getId(), offre.getStatut(), offre.attendUneDecision(), new OffreDetail(offre),
-                LigneHistoriqueOffre.de(offre));
+                LigneHistoriqueOffre.de(offre, Role.RESPONSABLE));
     }
 }

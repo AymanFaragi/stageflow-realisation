@@ -59,7 +59,8 @@ public class OffreEntrepriseService {
     @PreAuthorize(TUTEUR)
     @Transactional(readOnly = true)
     public OffreEntrepriseDetail consulter(Long id, UtilisateurConnecte tuteur) {
-        return new OffreEntrepriseDetail(autoriser(offres.findAvecHistoriqueById(id), tuteur));
+        Offre offre = autoriser(offres.findAvecHistoriqueById(id), tuteur);
+        return new OffreEntrepriseDetail(offre, offres.compterPostesAttribues(id));
     }
 
     /** Refuse aussi une offre qui n'est plus en brouillon. */

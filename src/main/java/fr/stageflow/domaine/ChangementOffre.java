@@ -32,6 +32,9 @@ public class ChangementOffre {
     @Enumerated(EnumType.STRING)
     private StatutOffre nouveauStatut;
 
+    /** Vrai si le changement est la conséquence d'une autre action (D-14). */
+    private boolean automatique;
+
     private String motif;
 
     protected ChangementOffre() {
@@ -39,13 +42,14 @@ public class ChangementOffre {
     }
 
     ChangementOffre(Offre offre, Utilisateur auteur, Instant dateHeure, StatutOffre ancienStatut,
-            StatutOffre nouveauStatut, String motif) {
+            StatutOffre nouveauStatut, String motif, boolean automatique) {
         this.offre = offre;
         this.auteur = auteur;
         this.dateHeure = dateHeure;
         this.ancienStatut = ancienStatut;
         this.nouveauStatut = nouveauStatut;
         this.motif = motif;
+        this.automatique = automatique;
     }
 
     public Utilisateur getAuteur() {
@@ -68,5 +72,9 @@ public class ChangementOffre {
     /** Présent seulement pour un refus, de soumise à brouillon (D-25). */
     public String getMotif() {
         return motif;
+    }
+
+    public boolean isAutomatique() {
+        return automatique;
     }
 }

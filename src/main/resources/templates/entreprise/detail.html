@@ -14,6 +14,8 @@
     <dd th:text="#{|statut.offre.${offre.statut}|}">Statut</dd>
     <dt>Filière ciblée</dt>
     <dd th:text="${offre.filiere}">Filière</dd>
+    <dt>Postes attribués</dt>
+    <dd th:text="|${offre.postesAttribues} sur ${offre.contenu.nombrePostes}|">0 sur 1</dd>
     <th:block th:replace="~{offres/contenu :: caracteristiques(${offre.contenu})}"/>
   </dl>
   <th:block th:replace="~{offres/contenu :: description(${offre.contenu})}"/>

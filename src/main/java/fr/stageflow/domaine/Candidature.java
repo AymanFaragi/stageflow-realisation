@@ -22,6 +22,9 @@ import java.util.Optional;
 @Entity
 public class Candidature {
 
+    private static final String STAGE_DEJA_ACCEPTE =
+            "Vous avez déjà accepté un stage : vous ne pouvez plus candidater ni accepter une autre offre.";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -54,7 +57,7 @@ public class Candidature {
         candidature.etudiant = etudiant;
         candidature.offre = offre;
         candidature.lettre = lettre;
-        candidature.changerStatut(StatutCandidature.SOUMISE, etudiant, date);
+        candidature.changerStatut(StatutCandidature.SOUMISE, etudiant, date, false);
         return candidature;
     }
 
@@ -71,6 +74,8 @@ public class Candidature {
         String raison = null;
         if (precedentes.stream().anyMatch(candidature -> candidature.vise(offre))) {
             raison = "Vous avez déjà candidaté à cette offre.";
+        } else if (aUnStageAccepte(precedentes)) {
+            raison = STAGE_DEJA_ACCEPTE;
         } else if (!offre.getFiliere().getId().equals(etudiant.getFiliere().getId())) {
             raison = "Cette offre n’est pas destinée à votre filière.";
         } else if (offre.getStatut() == StatutOffre.POURVUE) {
@@ -88,6 +93,15 @@ public class Candidature {
         return candidatures.stream().filter(candidature -> candidature.statut.estActive()).count();
     }
 
+    /** Nombre de candidatures acceptées : pour une offre, ses postes attribués. */
+    public static long nombreAcceptees(Collection<Candidature> candidatures) {
+        return candidatures.stream().filter(candidature -> candidature.statut == StatutCandidature.ACCEPTEE).count();
+    }
+
+    private static boolean aUnStageAccepte(Collection<Candidature> candidatures) {
+        return nombreAcceptees(candidatures) > 0;
+    }
+
     public boolean vise(Offre autreOffre) {
         return offre.getId().equals(autreOffre.getId());
     }
@@ -97,7 +111,7 @@ public class Candidature {
         if (!peutEtreMiseEnEtude()) {
             throw new RegleNonRespecteeException("Seule une candidature soumise peut être mise en étude.");
         }
-        changerStatut(StatutCandidature.EN_ETUDE, tuteur, date);
+        changerStatut(StatutCandidature.EN_ETUDE, tuteur, date, false);
     }
 
     /** Le nombre de postes ne limite pas les candidatures retenues (D-09). */
@@ -107,6 +121,55 @@ public class Candidature {
 
     public void refuser(Utilisateur tuteur, Instant date) {
         decider(StatutCandidature.REFUSEE, "refusée", tuteur, date);
+    }
+
+    /**
+     * L'étudiant accepte sa candidature retenue (EF-08). « deLEtudiant » contient toutes ses candidatures et
+     * « deLOffre » toutes celles de l'offre, de tout statut, relues sous verrou. Ses autres candidatures actives sont
+     * retirées (D-07) ; si c'était le dernier poste, l'offre est pourvue et ses autres candidatures actives sont
+     * refusées (D-08). Ces effets portent l'étudiant comme auteur, avec la mention « automatique » (D-14).
+     */
+    public void accepter(Collection<Candidature> deLEtudiant, Collection<Candidature> deLOffre, Instant date) {
+        verifierAcceptable(deLEtudiant, deLOffre);
+        boolean dernierPoste = nombreAcceptees(deLOffre) + 1 >= offre.getNombrePostes();
+        changerStatut(StatutCandidature.ACCEPTEE, etudiant, date, false);
+        for (Candidature autre : autresActives(deLEtudiant)) {
+            autre.changerStatut(StatutCandidature.RETIREE, etudiant, date, true);
+        }
+        if (dernierPoste) {
+            offre.pourvoir(etudiant, date);
+            for (Candidature autre : autresActives(deLOffre)) {
+                autre.changerStatut(StatutCandidature.REFUSEE, etudiant, date, true);
+            }
+        }
+    }
+
+    /** Les refus passent dans cet ordre : stage déjà accepté, offre pourvue, candidature non retenue, offre pleine. */
+    private void verifierAcceptable(Collection<Candidature> deLEtudiant, Collection<Candidature> deLOffre) {
+        String raison = null;
+        if (aUnStageAccepte(deLEtudiant) || statut == StatutCandidature.ACCEPTEE) {
+            raison = STAGE_DEJA_ACCEPTE;
+        } else if (offre.getStatut() == StatutOffre.POURVUE) {
+            raison = "Cette offre est pourvue : tous ses postes sont attribués.";
+        } else if (!peutEtreAcceptee()) {
+            raison = "Seule une candidature retenue peut être acceptée.";
+        } else if (nombreAcceptees(deLOffre) >= offre.getNombrePostes()) {
+            raison = "Tous les postes de cette offre sont déjà attribués.";
+        }
+        if (raison != null) {
+            throw new RegleNonRespecteeException(raison);
+        }
+    }
+
+    private List<Candidature> autresActives(Collection<Candidature> candidatures) {
+        return candidatures.stream()
+                .filter(candidature -> candidature != this && candidature.statut.estActive())
+                .toList();
+    }
+
+    /** Seul son étudiant accepte une candidature retenue. */
+    public boolean peutEtreAcceptee() {
+        return statut == StatutCandidature.RETENUE;
     }
 
     public boolean peutEtreMiseEnEtude() {
@@ -122,12 +185,12 @@ public class Candidature {
         if (!peutEtreDecidee()) {
             throw new RegleNonRespecteeException("Seule une candidature en étude peut être " + libelle + ".");
         }
-        changerStatut(decision, tuteur, date);
+        changerStatut(decision, tuteur, date, false);
     }
 
     /** Seul moyen de changer le statut : la ligne d'historique est toujours écrite avec lui (RG-02). */
-    private void changerStatut(StatutCandidature nouveau, Utilisateur auteur, Instant date) {
-        historique.add(new ChangementCandidature(this, auteur, date, statut, nouveau));
+    private void changerStatut(StatutCandidature nouveau, Utilisateur auteur, Instant date, boolean automatique) {
+        historique.add(new ChangementCandidature(this, auteur, date, statut, nouveau, automatique));
         statut = nouveau;
     }
 

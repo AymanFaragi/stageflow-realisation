@@ -1,6 +1,7 @@
 package fr.stageflow.application;
 
 import fr.stageflow.domaine.Candidature;
+import fr.stageflow.domaine.Role;
 import fr.stageflow.domaine.StatutCandidature;
 import java.util.List;
 
@@ -15,6 +16,6 @@ public record CandidatureEntrepriseDetail(Long id, Long offreId, String offre, S
         this(candidature.getId(), candidature.getOffre().getId(), candidature.getOffre().getTitre(),
                 CandidatureRecue.nomComplet(candidature), candidature.getLettre(), candidature.getStatut(),
                 candidature.peutEtreMiseEnEtude(), candidature.peutEtreDecidee(),
-                LigneHistoriqueCandidature.de(candidature));
+                LigneHistoriqueCandidature.de(candidature, Role.TUTEUR, null));
     }
 }

@@ -32,17 +32,21 @@ public class ChangementCandidature {
     @Enumerated(EnumType.STRING)
     private StatutCandidature nouveauStatut;
 
+    /** Vrai si le changement est la conséquence d'une autre action (D-14). */
+    private boolean automatique;
+
     protected ChangementCandidature() {
         // Requis par JPA.
     }
 
     ChangementCandidature(Candidature candidature, Utilisateur auteur, Instant dateHeure,
-            StatutCandidature ancienStatut, StatutCandidature nouveauStatut) {
+            StatutCandidature ancienStatut, StatutCandidature nouveauStatut, boolean automatique) {
         this.candidature = candidature;
         this.auteur = auteur;
         this.dateHeure = dateHeure;
         this.ancienStatut = ancienStatut;
         this.nouveauStatut = nouveauStatut;
+        this.automatique = automatique;
     }
 
     public Utilisateur getAuteur() {
@@ -60,5 +64,9 @@ public class ChangementCandidature {
 
     public StatutCandidature getNouveauStatut() {
         return nouveauStatut;
+    }
+
+    public boolean isAutomatique() {
+        return automatique;
     }
 }

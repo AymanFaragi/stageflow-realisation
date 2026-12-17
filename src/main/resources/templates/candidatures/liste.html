@@ -3,6 +3,8 @@
       th:replace="~{gabarit :: page('Mes candidatures', ~{::section})}">
 <body>
 <section>
+  <p class="message" role="status" th:if="${confirmation}" th:text="${confirmation}">Confirmation</p>
+  <p class="message erreur" role="alert" th:if="${erreur}" th:text="${erreur}">Erreur</p>
   <p th:if="${candidatures.liste.empty}">Vous n’avez encore envoyé aucune candidature.</p>
   <th:block th:unless="${candidatures.liste.empty}">
     <p th:with="libelle=${candidatures.actives < 2 ? 'candidature active' : 'candidatures actives'}"

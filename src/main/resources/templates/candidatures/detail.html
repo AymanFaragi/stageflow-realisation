@@ -13,6 +13,13 @@
   </dl>
   <h2>Lettre de motivation</h2>
   <p class="texte-saisi" th:text="${candidature.lettre}">Lettre</p>
+  <th:block th:if="${candidature.acceptable}">
+    <h2>Accepter ce stage</h2>
+    <p>En acceptant, vous retirez vos autres candidatures en cours. Ce choix est définitif.</p>
+    <form method="post" th:action="@{/candidatures/{id}/accepter(id=${candidature.id})}">
+      <button type="submit">Accepter ce stage</button>
+    </form>
+  </th:block>
   <th:block th:replace="~{candidatures/historique :: historique(${candidature.historique})}"/>
   <p><a th:href="@{/candidatures}">Retour à mes candidatures</a></p>
 </section>

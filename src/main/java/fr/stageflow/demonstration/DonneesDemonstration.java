@@ -1,7 +1,5 @@
 package fr.stageflow.demonstration;
 
-import static fr.stageflow.domaine.StatutOffre.POURVUE;
-
 import fr.stageflow.domaine.Candidature;
 import fr.stageflow.domaine.ContenuOffre;
 import fr.stageflow.domaine.Entreprise;
@@ -47,11 +45,13 @@ public class DonneesDemonstration implements ApplicationRunner {
     private static final String ANALYSTE_DONNEES = "Analyste de données";
     private static final String INTEGRATEUR_WEB = "Intégrateur web";
     private static final String ADMINISTRATEUR_RESEAU = "Administrateur réseau";
+    private static final String SUPPORT_TECHNIQUE = "Support technique";
     private static final String INES = "ines.caron";
     private static final String HUGO = "hugo.bernard";
     private static final String PAUL = "paul.garnier";
     private static final String NADIA = "nadia.leroux";
     private static final String MARC = "marc.dubreuil";
+    private static final String NOE = "noe.lambert";
 
     private final FiliereRepository filieres;
     private final EntrepriseRepository entreprises;
@@ -87,7 +87,7 @@ public class DonneesDemonstration implements ApplicationRunner {
                 comptes(encodeur.encode(motDePasse), informatique, gestion, novatek, alize));
         Map<String, Utilisateur> parIdentifiant = comptes.stream()
                 .collect(Collectors.toMap(Utilisateur::getIdentifiant, Function.identity()));
-        Map<String, Offre> parTitre = offres.saveAll(offres(informatique, gestion, novatek, parIdentifiant)).stream()
+        Map<String, Offre> parTitre = offres.saveAll(offres(informatique, gestion, parIdentifiant)).stream()
                 .collect(Collectors.toMap(Offre::getTitre, Function.identity()));
         candidatures.saveAll(candidatures(parIdentifiant, parTitre));
 
@@ -114,7 +114,7 @@ public class DonneesDemonstration implements ApplicationRunner {
                 new Utilisateur("lina.morel", "Lina", "Morel", hache, Role.ETUDIANT, informatique, null),
                 new Utilisateur(HUGO, "Hugo", "Bernard", hache, Role.ETUDIANT, informatique, null),
                 new Utilisateur(INES, "Inès", "Caron", hache, Role.ETUDIANT, informatique, null),
-                new Utilisateur("noe.lambert", "Noé", "Lambert", hache, Role.ETUDIANT, informatique, null),
+                new Utilisateur(NOE, "Noé", "Lambert", hache, Role.ETUDIANT, informatique, null),
                 new Utilisateur("sacha.petit", "Sacha", "Petit", hache, Role.ETUDIANT, gestion, null),
                 new Utilisateur(PAUL, "Paul", "Garnier", hache, Role.TUTEUR, null, novatek),
                 new Utilisateur(NADIA, "Nadia", "Leroux", hache, Role.TUTEUR, null, novatek),
@@ -124,8 +124,7 @@ public class DonneesDemonstration implements ApplicationRunner {
                 new Utilisateur("yves.marchand", "Yves", "Marchand", hache, Role.RESPONSABLE, gestion, null));
     }
 
-    private static List<Offre> offres(Filiere informatique, Filiere gestion, Entreprise novatek,
-            Map<String, Utilisateur> comptes) {
+    private static List<Offre> offres(Filiere informatique, Filiere gestion, Map<String, Utilisateur> comptes) {
         Utilisateur paul = comptes.get(PAUL);
         Utilisateur nadia = comptes.get(NADIA);
         Utilisateur marc = comptes.get(MARC);
@@ -147,9 +146,9 @@ public class DonneesDemonstration implements ApplicationRunner {
                 publiee(new ContenuOffre(INTEGRATEUR_WEB,
                         "Transformer des maquettes en pages accessibles.", 8, "Bourges", 1),
                         informatique, paul, claire, ilYA(24)),
-                new Offre(new ContenuOffre("Support technique",
+                publiee(new ContenuOffre(SUPPORT_TECHNIQUE,
                         "Répondre aux demandes des utilisateurs et suivre leur résolution.", 12, ORLEANS, 1),
-                        informatique, novatek, POURVUE),
+                        informatique, paul, claire, ilYA(22)),
                 soumise(new ContenuOffre("Développeur mobile",
                         "Ajouter des écrans à une application de prise de rendez-vous.", 20, TOURS, 2),
                         informatique, marc, ilYA(6)),
@@ -165,15 +164,15 @@ public class DonneesDemonstration implements ApplicationRunner {
     }
 
     /**
-     * Les candidatures de donnees.md § 6, sauf celles à l'offre pourvue, qui attendent US-06. Elles sont envoyées,
-     * puis les tuteurs en font avancer quatre. Le retrait et l'acceptation attendent US-06 et US-07.
+     * Les candidatures de donnees.md § 6. Elles sont envoyées, puis les tuteurs les font avancer et Noé accepte le
+     * stage de « Support technique », qui devient pourvue. Le retrait de Hugo attend US-07.
      */
     private static List<Candidature> candidatures(Map<String, Utilisateur> comptes, Map<String, Offre> offres) {
         Map<String, List<String>> titres = new LinkedHashMap<>();
         titres.put(INES, List.of(DEVELOPPEUR_WEB, "Testeur logiciel", ADMINISTRATEUR_RESEAU,
                 ANALYSTE_DONNEES, INTEGRATEUR_WEB));
-        titres.put(HUGO, List.of(ANALYSTE_DONNEES, INTEGRATEUR_WEB));
-        titres.put("noe.lambert", List.of(DEVELOPPEUR_WEB));
+        titres.put(HUGO, List.of(ANALYSTE_DONNEES, INTEGRATEUR_WEB, SUPPORT_TECHNIQUE));
+        titres.put(NOE, List.of(DEVELOPPEUR_WEB, SUPPORT_TECHNIQUE));
         titres.put("sacha.petit", List.of("Assistanat comptable"));
         List<Candidature> toutes = new ArrayList<>();
         int jours = 20;
@@ -191,7 +190,7 @@ public class DonneesDemonstration implements ApplicationRunner {
         return toutes;
     }
 
-    /** Les décisions des tuteurs, par les vraies actions, après tous les envois. */
+    /** Les décisions des tuteurs, puis l'acceptation de Noé, par les vraies actions, après tous les envois. */
     private static void traiter(List<Candidature> toutes, Map<String, Utilisateur> comptes) {
         Utilisateur paul = comptes.get(PAUL);
         Utilisateur nadia = comptes.get(NADIA);
@@ -203,6 +202,18 @@ public class DonneesDemonstration implements ApplicationRunner {
         Candidature hugoIntegrateur = trouver(toutes, HUGO, INTEGRATEUR_WEB);
         hugoIntegrateur.mettreEnEtude(paul, ilYA(7));
         hugoIntegrateur.refuser(paul, ilYA(5));
+        Candidature noeSupport = trouver(toutes, NOE, SUPPORT_TECHNIQUE);
+        noeSupport.mettreEnEtude(paul, ilYA(4));
+        noeSupport.retenir(paul, ilYA(3));
+        trouver(toutes, HUGO, SUPPORT_TECHNIQUE).mettreEnEtude(nadia, ilYA(4));
+        noeSupport.accepter(siennes(toutes, NOE), toutes.stream()
+                .filter(candidature -> candidature.vise(noeSupport.getOffre())).toList(),
+                ilYA(2));
+    }
+
+    private static List<Candidature> siennes(List<Candidature> toutes, String identifiant) {
+        return toutes.stream().filter(candidature -> candidature.getEtudiant().getIdentifiant().equals(identifiant))
+                .toList();
     }
 
     private static Candidature trouver(List<Candidature> toutes, String identifiant, String titre) {

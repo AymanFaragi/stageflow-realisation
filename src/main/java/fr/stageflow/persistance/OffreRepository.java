@@ -35,4 +35,9 @@ public interface OffreRepository extends JpaRepository<Offre, Long> {
     /** L'étudiant a-t-il candidaté à cette offre, quel que soit le statut de sa candidature ? */
     @Query("SELECT COUNT(c) > 0 FROM Candidature c WHERE c.offre.id = :offreId AND c.etudiant.id = :etudiantId")
     boolean aRecuLaCandidatureDe(Long offreId, Long etudiantId);
+
+    /** Les postes attribués : le nombre de candidatures acceptées de l'offre. */
+    @Query("SELECT COUNT(c) FROM Candidature c WHERE c.offre.id = :offreId"
+            + " AND c.statut = fr.stageflow.domaine.StatutCandidature.ACCEPTEE")
+    long compterPostesAttribues(Long offreId);
 }
