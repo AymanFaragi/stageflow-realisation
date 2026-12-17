@@ -120,6 +120,7 @@ h2 { font-size: 1.2rem; margin: 0 0 .75rem; }
 .badge-REFUSEE { background: #fbe1e1; color: #8a1c1c; }
 .badge-RETIREE { background: #ececec; color: #444; }
 .badge-ACCEPTEE { background: #135c2d; color: #fff; }
+.badge-DATE_DEPASSEE { background: #fbe1e1; color: #8a1c1c; }
 
 .details { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1rem; margin: 0; }
 .details dt { font-weight: 600; color: var(--texte-doux); }

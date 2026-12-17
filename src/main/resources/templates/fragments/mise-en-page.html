@@ -75,6 +75,14 @@
     </section>
 </th:block>
 
+<th:block th:fragment="date-limite(offre)">
+    <th:block th:if="${offre.dateLimite != null}">
+        <span th:text="${#temporals.format(offre.dateLimite, 'dd/MM/yyyy')}">31/12/2026</span>
+        <span th:if="${offre.dateLimiteDepassee(aujourdhui)}" class="badge badge-DATE_DEPASSEE">Date limite passée</span>
+    </th:block>
+    <span th:if="${offre.dateLimite == null}">Non renseignée</span>
+</th:block>
+
 <th:block th:fragment="pied">
     <footer class="pied">
         <p>StageFlow Lite — publication des offres de stage et suivi des candidatures. Données de démonstration fictives.</p>

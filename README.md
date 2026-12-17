@@ -40,7 +40,7 @@ comptes : `Stage2026!`**
 | Rôle | Identifiant | Nom | Rattachement |
 |---|---|---|---|
 | Étudiant | `alice.martin` | Alice Martin | Filière Informatique |
-| Étudiant | `bruno.petit` | Bruno Petit | Filière Informatique |
+| Étudiant | `bruno.petit` | Bruno Petit | Filière Informatique (candidature **en étude** sur une offre dont la date limite est passée) |
 | Étudiant | `chloe.bernard` | Chloé Bernard | Filière Informatique (a une candidature **retenue**, à accepter) |
 | Étudiant | `dylan.robert` | Dylan Robert | Filière Informatique (aucune candidature) |
 | Étudiant | `emma.moreau` | Emma Moreau | Filière GEA (a déjà **accepté** un stage) |
@@ -54,6 +54,10 @@ comptes : `Stage2026!`**
 
 Le jeu de données couvre tous les statuts : offres en brouillon (dont une refusée avec motif),
 soumise, publiées et pourvue ; candidatures soumises, en étude, retenue, refusée, retirée et acceptée.
+Chaque offre a une date limite de candidature, calculée à partir de la date du jour. L'offre publiée
+« Développeur d'applications mobiles » (Nordtech, Informatique, Lille) a une date limite passée depuis
+5 jours : les étudiants ne la voient plus, mais la candidature de Bruno Petit, déposée avant la date
+limite, est toujours active (en étude). Julien Mercier et Hélène Rousseau voient toujours l'offre.
 Il est créé au démarrage par les services métier eux-mêmes, si bien que l'historique des
 statuts est cohérent dès le départ.
 
@@ -127,10 +131,10 @@ Les mots de passe sont stockés sous forme d'empreinte BCrypt. La console H2 est
 |---|---|
 | EF-01 | Connexion par formulaire (`/connexion`), 12 comptes fictifs, 2 filières, 2 entreprises |
 | EF-02 | `SecurityConfig` + `Autorisations` (services), réponse 403 |
-| EF-03 | Le tuteur crée et modifie une offre en brouillon, puis la soumet (`TuteurController`, `OffreService`) |
+| EF-03 | Le tuteur crée et modifie une offre en brouillon, avec sa date limite de candidature, puis la soumet (`TuteurController`, `OffreService`). La soumission est refusée sans date limite ou si celle-ci est déjà passée |
 | EF-04 | Le responsable publie l'offre, ou la refuse avec un motif obligatoire, et elle revient en brouillon |
-| EF-05 | Recherche par mot-clé (titre et description) et par lieu, insensible à la casse |
-| EF-06 / RG-03 | Candidature avec lettre, une par offre, au plus 5 actives, uniquement sur une offre publiée de sa filière |
+| EF-05 | Recherche par mot-clé (titre et description) et par lieu, insensible à la casse. Les offres dont la date limite est passée sont exclues, et la date limite est affichée à l'étudiant |
+| EF-06 / RG-03 | Candidature avec lettre, une par offre, au plus 5 actives, uniquement sur une offre publiée de sa filière et jusqu'à la date limite incluse |
 | EF-07 | Transitions du tuteur : soumise → en étude → retenue / refusée |
 | EF-08 | Acceptation : les autres candidatures actives sont retirées, un poste est attribué, et l'offre passe à « pourvue » quand tous ses postes le sont |
 | EF-09 | Retrait possible tant que la candidature est soumise ou en étude |
@@ -138,7 +142,7 @@ Les mots de passe sont stockés sous forme d'empreinte BCrypt. La console H2 est
 | RG-01 | `StatutOffre.peutPasserA` ; tout autre passage est refusé |
 | RG-02 | `HistoriqueStatut` : objet, auteur, date et heure, ancien et nouveau statut, commentaire. Affiché sur chaque offre et chaque candidature |
 | ENF-01 | Voir « Architecture » |
-| ENF-02 | 96 tests, contrôle JaCoCo ≥ 60 %, propriétés Sonar dans le `pom.xml` |
+| ENF-02 | 113 tests, contrôle JaCoCo ≥ 60 %, propriétés Sonar dans le `pom.xml` |
 | ENF-03 | `./mvnw spring-boot:run` (données de démonstration incluses) |
 | ENF-04 | `lang="fr"`, lien d'évitement, focus visible, étiquette sur chaque champ, tableaux avec en-têtes, aucun JavaScript |
 
@@ -198,5 +202,26 @@ Faute de pouvoir interroger le client, nous avons retenu les interprétations su
 17. **Concurrence.** Les offres et les candidatures sont versionnées (verrouillage optimiste).
     Si deux étudiants acceptent en même temps le dernier poste, l'un des deux reçoit un message
     lui demandant de réessayer.
-18. **Hors périmètre** (section 7) : conventions, signatures, rapports, notifications et e-mails,
+18. **Date limite de candidature** (changement C-01) :
+    - c'est une date sans heure, **incluse** : on peut candidater jusqu'à 23 h 59 le jour même, selon
+      l'horloge du serveur ;
+    - elle est **facultative sur un brouillon** (le tuteur peut l'enregistrer plus tard) et
+      **obligatoire à la soumission**. Une date déjà passée est refusée à la soumission, mais pas à
+      l'enregistrement du brouillon. Le jour même est accepté ;
+    - le responsable **ne peut pas publier** une offre soumise dont la date limite est passée
+      entre-temps : publier une offre que les étudiants ne verraient jamais n'aurait pas de sens.
+      Il la refuse avec un motif, et le tuteur reporte la date avant de la soumettre de nouveau ;
+    - une fois la date passée, l'offre publiée reste « publiée » (RG-01 ne prévoit aucun autre statut).
+      Elle disparaît simplement de la liste et de la recherche des étudiants, et les nouvelles
+      candidatures sont refusées. L'étudiant qui y avait déjà candidaté peut toujours revoir l'offre
+      (comme pour une offre pourvue). Le traitement par le tuteur (EF-07), l'acceptation (EF-08) et le
+      retrait (EF-09) des candidatures déjà déposées ne changent pas ;
+    - le tuteur et le responsable voient la date limite dans leurs listes et sur la fiche de l'offre,
+      avec la mention « Date limite passée » lorsqu'elle l'est. Le tableau de bord (EF-10) est inchangé ;
+    - les offres d'une base PostgreSQL existante, créées avant ce changement, n'ont pas de date limite.
+      Elles restent visibles comme avant et devront en recevoir une si elles repassent par la soumission ;
+    - pour que l'offre de démonstration close ait reçu sa candidature de façon régulière, les
+      données de démonstration rejouent sa création, sa publication et la candidature avec les
+      services métier réglés sur une horloge reculée de 30 jours. Son historique porte donc ces dates.
+19. **Hors périmètre** (section 7) : conventions, signatures, rapports, notifications et e-mails,
     import de fichiers et administration des comptes ne sont pas implémentés.

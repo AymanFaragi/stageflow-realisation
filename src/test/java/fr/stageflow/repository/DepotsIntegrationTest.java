@@ -4,6 +4,7 @@ import fr.stageflow.domain.Candidature;
 import fr.stageflow.domain.Filiere;
 import fr.stageflow.domain.Offre;
 import fr.stageflow.domain.Role;
+import fr.stageflow.domain.StatutCandidature;
 import fr.stageflow.domain.StatutOffre;
 import fr.stageflow.domain.Utilisateur;
 import org.junit.jupiter.api.Tag;
@@ -13,6 +14,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 
@@ -59,17 +61,38 @@ class DepotsIntegrationTest {
     @Test
     void rechercheParMotCleEtLieuInsensibleALaCasse() {
         Filiere info = filiere("INFO");
-        assertThat(offreRepository.rechercher(info, StatutOffre.PUBLIEE, "%", "%"))
+        LocalDate aujourdhui = LocalDate.now();
+        assertThat(offreRepository.rechercher(info, StatutOffre.PUBLIEE, "%", "%", aujourdhui))
                 .extracting(Offre::getTitre)
                 .containsExactlyInAnyOrder("Développeur Java / Spring Boot", "Développeur web front-end");
-        assertThat(offreRepository.rechercher(info, StatutOffre.PUBLIEE, "%spring%", "%"))
+        assertThat(offreRepository.rechercher(info, StatutOffre.PUBLIEE, "%spring%", "%", aujourdhui))
                 .extracting(Offre::getTitre).containsExactly("Développeur Java / Spring Boot");
         // mot-clé présent uniquement dans la description
-        assertThat(offreRepository.rechercher(info, StatutOffre.PUBLIEE, "%accessibilité%", "%"))
+        assertThat(offreRepository.rechercher(info, StatutOffre.PUBLIEE, "%accessibilité%", "%", aujourdhui))
                 .extracting(Offre::getTitre).containsExactly("Développeur web front-end");
-        assertThat(offreRepository.rechercher(info, StatutOffre.PUBLIEE, "%", "%bordeaux%"))
+        assertThat(offreRepository.rechercher(info, StatutOffre.PUBLIEE, "%", "%bordeaux%", aujourdhui))
                 .extracting(Offre::getTitre).containsExactly("Développeur web front-end");
-        assertThat(offreRepository.rechercher(info, StatutOffre.PUBLIEE, "%\\%%", "%")).isEmpty();
+        assertThat(offreRepository.rechercher(info, StatutOffre.PUBLIEE, "%\\%%", "%", aujourdhui)).isEmpty();
+    }
+
+    @Test
+    void lesOffresDeDemonstrationOntUneDateLimite() {
+        assertThat(offreRepository.findAll()).allSatisfy(o -> assertThat(o.getDateLimite()).isNotNull());
+    }
+
+    @Test
+    void uneOffrePublieeDeDemonstrationEstCloseAvecUneCandidatureActive() {
+        LocalDate aujourdhui = LocalDate.now();
+        Offre close = offreRepository.findAll().stream()
+                .filter(o -> o.getStatut() == StatutOffre.PUBLIEE && o.dateLimiteDepassee(aujourdhui))
+                .findFirst().orElseThrow();
+        assertThat(close.getTitre()).isEqualTo("Développeur d'applications mobiles");
+        assertThat(candidatureRepository.findByOffreAndStatutIn(close, StatutCandidature.ACTIFS)).isNotEmpty();
+        // elle n'apparaît plus dans la recherche des étudiants, mais y apparaissait avant sa date limite
+        assertThat(offreRepository.rechercher(close.getFiliere(), StatutOffre.PUBLIEE, "%", "%", aujourdhui))
+                .doesNotContain(close);
+        assertThat(offreRepository.rechercher(close.getFiliere(), StatutOffre.PUBLIEE, "%", "%",
+                close.getDateLimite())).contains(close);
     }
 
     @Test

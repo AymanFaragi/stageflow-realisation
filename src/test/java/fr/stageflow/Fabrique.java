@@ -8,6 +8,7 @@ import fr.stageflow.domain.StatutOffre;
 import fr.stageflow.domain.Utilisateur;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -15,6 +16,8 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class Fabrique {
 
     public static final LocalDateTime MAINTENANT = LocalDateTime.of(2026, 3, 2, 10, 0);
+    /** Date limite de candidature par défaut des offres de test : un mois après {@link #MAINTENANT}. */
+    public static final LocalDate DATE_LIMITE = MAINTENANT.toLocalDate().plusDays(30);
     private static final String EMPREINTE = "{noop}inutile";
     private static final AtomicLong SEQUENCE = new AtomicLong(1000);
 
@@ -46,15 +49,25 @@ public final class Fabrique {
         return avecId(Utilisateur.tuteur("tut" + SEQUENCE.get(), EMPREINTE, "Tom", "Test", entreprise));
     }
 
-    /** Offre en brouillon. */
+    /** Offre en brouillon, avec la date limite par défaut. */
     public static Offre offre(Utilisateur tuteur, Filiere filiere, int postes) {
+        return offre(tuteur, filiere, postes, DATE_LIMITE);
+    }
+
+    /** Offre en brouillon avec une date limite donnée (éventuellement vide). */
+    public static Offre offre(Utilisateur tuteur, Filiere filiere, int postes, LocalDate dateLimite) {
         Offre offre = avecId(new Offre(tuteur, MAINTENANT));
-        offre.definirContenu("Titre", "Description", filiere, 10, "Lyon", postes);
+        offre.definirContenu("Titre", "Description", filiere, 10, "Lyon", postes, dateLimite);
         return offre;
     }
 
     public static Offre offrePubliee(Utilisateur tuteur, Filiere filiere, int postes) {
-        Offre offre = offre(tuteur, filiere, postes);
+        return offrePubliee(tuteur, filiere, postes, DATE_LIMITE);
+    }
+
+    /** Offre publiée (les contrôles de date des services ne sont pas appliqués ici). */
+    public static Offre offrePubliee(Utilisateur tuteur, Filiere filiere, int postes, LocalDate dateLimite) {
+        Offre offre = offre(tuteur, filiere, postes, dateLimite);
         offre.passerA(StatutOffre.SOUMISE);
         offre.passerA(StatutOffre.PUBLIEE);
         return offre;

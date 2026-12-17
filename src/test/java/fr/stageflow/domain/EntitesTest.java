@@ -4,6 +4,8 @@ import fr.stageflow.Fabrique;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -28,8 +30,29 @@ class EntitesTest {
     void uneOffreNonBrouillonNEstPasModifiable() {
         Offre offre = Fabrique.offre(tuteur, info, 1);
         offre.passerA(StatutOffre.SOUMISE);
-        assertThatThrownBy(() -> offre.definirContenu("t", "d", info, 1, "l", 1))
+        assertThatThrownBy(() -> offre.definirContenu("t", "d", info, 1, "l", 1, Fabrique.DATE_LIMITE))
                 .isInstanceOf(TransitionInterditeException.class);
+    }
+
+    @Test
+    void laDateLimiteEstIncluse() {
+        Offre offre = Fabrique.offrePubliee(tuteur, info, 1);
+        LocalDate limite = Fabrique.DATE_LIMITE;
+        assertThat(offre.getDateLimite()).isEqualTo(limite);
+        assertThat(offre.dateLimiteDepassee(limite.minusDays(1))).isFalse();
+        assertThat(offre.dateLimiteDepassee(limite)).isFalse();
+        assertThat(offre.dateLimiteDepassee(limite.plusDays(1))).isTrue();
+        assertThat(offre.ouverteAuxCandidatures(limite)).isTrue();
+        assertThat(offre.ouverteAuxCandidatures(limite.plusDays(1))).isFalse();
+    }
+
+    @Test
+    void seuleUneOffrePublieeEstOuverteAuxCandidatures() {
+        Offre brouillon = Fabrique.offre(tuteur, info, 1);
+        assertThat(brouillon.ouverteAuxCandidatures(Fabrique.MAINTENANT.toLocalDate())).isFalse();
+        Offre sansDate = Fabrique.offrePubliee(tuteur, info, 1, null);
+        assertThat(sansDate.dateLimiteDepassee(LocalDate.MAX)).isFalse();
+        assertThat(sansDate.ouverteAuxCandidatures(Fabrique.MAINTENANT.toLocalDate())).isTrue();
     }
 
     @Test

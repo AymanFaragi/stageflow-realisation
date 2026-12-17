@@ -2,7 +2,6 @@ package fr.stageflow.web;
 
 import fr.stageflow.domain.Candidature;
 import fr.stageflow.domain.Offre;
-import fr.stageflow.domain.StatutOffre;
 import fr.stageflow.domain.Utilisateur;
 import fr.stageflow.service.CandidatureService;
 import fr.stageflow.service.OffreService;
@@ -55,7 +54,8 @@ public class EtudiantController {
         Optional<Candidature> candidature = candidatureService.trouverPourOffre(offre, etudiant);
         model.addAttribute("offre", offre);
         model.addAttribute("candidature", candidature.orElse(null));
-        model.addAttribute("peutCandidater", candidature.isEmpty() && offre.getStatut() == StatutOffre.PUBLIEE);
+        model.addAttribute("peutCandidater", candidature.isEmpty()
+                && offre.ouverteAuxCandidatures(offreService.aujourdhui()));
         model.addAttribute("candidaturesActives", candidatureService.compterActives(etudiant));
         model.addAttribute("maxActives", CandidatureService.MAX_CANDIDATURES_ACTIVES);
         model.addAttribute("lettreMax", CandidatureService.LETTRE_MAX);

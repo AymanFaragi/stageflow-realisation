@@ -15,6 +15,7 @@
             <dd><a th:href="@{/etudiant/offres/{id}(id=${candidature.offre.id})}" th:text="${candidature.offre.titre}">Offre</a></dd>
             <dt>Entreprise</dt><dd th:text="${candidature.offre.entreprise.nom}">Entreprise</dd>
             <dt>Lieu</dt><dd th:text="${candidature.offre.lieu}">Lieu</dd>
+            <dt>Date limite de candidature</dt><dd><th:block th:replace="~{fragments/mise-en-page :: date-limite(${candidature.offre})}"></th:block></dd>
             <dt>Déposée le</dt><dd th:text="${#temporals.format(candidature.dateCandidature, 'dd/MM/yyyy HH:mm')}">date</dd>
             <dt>Statut</dt>
             <dd><span th:class="'badge badge-' + ${candidature.statut}" th:text="${candidature.statut.libelle}">Soumise</span></dd>

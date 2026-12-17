@@ -12,6 +12,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
@@ -42,6 +43,13 @@ public class Offre {
 
     @Column(name = "nombre_postes", nullable = false)
     private int nombrePostes;
+
+    /**
+     * Date limite de candidature, incluse. Obligatoire pour soumettre l'offre ; elle peut être vide
+     * sur un brouillon (et sur des offres créées avant l'introduction de cette donnée).
+     */
+    @Column(name = "date_limite")
+    private LocalDate dateLimite;
 
     @Column(name = "postes_attribues", nullable = false)
     private int postesAttribues;
@@ -80,7 +88,7 @@ public class Offre {
 
     /** Met à jour le contenu de l'offre ; seule une offre en brouillon est modifiable. */
     public void definirContenu(String titre, String description, Filiere filiere, int dureeSemaines,
-                               String lieu, int nombrePostes) {
+                               String lieu, int nombrePostes, LocalDate dateLimite) {
         if (statut != StatutOffre.BROUILLON) {
             throw new TransitionInterditeException("Seule une offre en brouillon peut être modifiée.");
         }
@@ -90,6 +98,17 @@ public class Offre {
         this.dureeSemaines = dureeSemaines;
         this.lieu = lieu;
         this.nombrePostes = nombrePostes;
+        this.dateLimite = dateLimite;
+    }
+
+    /** Vrai lorsque la date limite est renseignée et que le jour donné est postérieur à celle-ci. */
+    public boolean dateLimiteDepassee(LocalDate aujourdhui) {
+        return dateLimite != null && aujourdhui.isAfter(dateLimite);
+    }
+
+    /** Une offre accepte de nouvelles candidatures si elle est publiée et que sa date limite n'est pas passée. */
+    public boolean ouverteAuxCandidatures(LocalDate aujourdhui) {
+        return statut == StatutOffre.PUBLIEE && !dateLimiteDepassee(aujourdhui);
     }
 
     /**
@@ -156,6 +175,10 @@ public class Offre {
 
     public int getNombrePostes() {
         return nombrePostes;
+    }
+
+    public LocalDate getDateLimite() {
+        return dateLimite;
     }
 
     public int getPostesAttribues() {

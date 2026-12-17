@@ -97,6 +97,8 @@ class ParcoursNavigateurE2ETest {
         HtmlInput duree = (HtmlInput) formulaire.getElementById("dureeSemaines");
         duree.setValue("14");
         ((HtmlInput) formulaire.getElementById("lieu")).type("Annecy");
+        ((HtmlInput) formulaire.getElementById("dateLimite"))
+                .setValue(java.time.LocalDate.now().plusDays(30).toString());
         HtmlPage offre = bouton(formulaire, "Enregistrer le brouillon").click();
         assertThat(texte(offre)).contains("Offre créée en brouillon.").contains("Brouillon");
         offre = bouton(offre, "Soumettre au responsable").click();

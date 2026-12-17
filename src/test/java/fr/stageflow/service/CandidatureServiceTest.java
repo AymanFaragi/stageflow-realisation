@@ -24,6 +24,8 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
@@ -62,13 +64,17 @@ class CandidatureServiceTest {
     private final Utilisateur autreEtudiant = Fabrique.etudiant(info);
     private final List<Candidature> base = new ArrayList<>();
 
-    @BeforeEach
-    void preparer() {
-        Clock horloge = Clock.fixed(Fabrique.MAINTENANT.atZone(ZoneId.systemDefault()).toInstant(),
-                ZoneId.systemDefault());
+    /** Service dont l'horloge est réglée sur l'instant donné. */
+    private CandidatureService serviceA(LocalDateTime instant) {
+        Clock horloge = Clock.fixed(instant.atZone(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault());
         OffreService offreService = new OffreService(offreRepository, filiereRepository, candidatureRepository,
                 historiqueService, horloge);
-        service = new CandidatureService(candidatureRepository, offreService, historiqueService, horloge);
+        return new CandidatureService(candidatureRepository, offreService, historiqueService, horloge);
+    }
+
+    @BeforeEach
+    void preparer() {
+        service = serviceA(Fabrique.MAINTENANT);
 
         // Dépôt simulé en mémoire pour les requêtes utilisées par le service
         when(candidatureRepository.save(any(Candidature.class))).thenAnswer(i -> {
@@ -92,6 +98,12 @@ class CandidatureServiceTest {
 
     private Offre publiee(Filiere filiere, int postes) {
         Offre offre = Fabrique.offrePubliee(tuteur, filiere, postes);
+        when(offreRepository.findById(offre.getId())).thenReturn(Optional.of(offre));
+        return offre;
+    }
+
+    private Offre publiee(Filiere filiere, int postes, LocalDate dateLimite) {
+        Offre offre = Fabrique.offrePubliee(tuteur, filiere, postes, dateLimite);
         when(offreRepository.findById(offre.getId())).thenReturn(Optional.of(offre));
         return offre;
     }
@@ -129,6 +141,46 @@ class CandidatureServiceTest {
         Long id = brouillon.getId();
         assertThatThrownBy(() -> service.candidater(id, etudiant, "Lettre"))
                 .isInstanceOf(RegleMetierException.class).hasMessageContaining("publiée");
+    }
+
+    // ----- Date limite de candidature -----
+
+    @Test
+    void candidaturePossibleJusquALaDateLimiteIncluse() {
+        Offre offre = publiee(info, 1, Fabrique.MAINTENANT.toLocalDate());
+        Candidature c = service.candidater(offre.getId(), etudiant, "Lettre");
+        assertThat(c.getStatut()).isEqualTo(StatutCandidature.SOUMISE);
+    }
+
+    @Test
+    void candidatureRefuseeApresLaDateLimite() {
+        Offre offre = publiee(info, 1, Fabrique.MAINTENANT.toLocalDate().minusDays(1));
+        Long id = offre.getId();
+        assertThatThrownBy(() -> service.candidater(id, etudiant, "Lettre"))
+                .isInstanceOf(RegleMetierException.class).hasMessageContaining("date limite");
+        assertThat(base).isEmpty();
+    }
+
+    @Test
+    void lesCandidaturesDejaDeposeesSontTraiteesApresLaDateLimite() {
+        Offre offre = publiee(info, 1, Fabrique.DATE_LIMITE);
+        Candidature aRetenir = service.candidater(offre.getId(), etudiant, "Lettre");
+        Candidature aRetirer = service.candidater(offre.getId(), autreEtudiant, "Lettre");
+
+        CandidatureService apres = serviceA(Fabrique.DATE_LIMITE.plusDays(3).atTime(9, 0));
+        Utilisateur retardataire = Fabrique.etudiant(info);
+        Long id = offre.getId();
+        assertThatThrownBy(() -> apres.candidater(id, retardataire, "Lettre"))
+                .isInstanceOf(RegleMetierException.class).hasMessageContaining("date limite");
+
+        // EF-07, EF-09 et EF-08 restent possibles sur les candidatures déjà déposées
+        apres.changerStatutParTuteur(aRetenir.getId(), tuteur, StatutCandidature.EN_ETUDE);
+        apres.changerStatutParTuteur(aRetenir.getId(), tuteur, StatutCandidature.RETENUE);
+        apres.retirer(aRetirer.getId(), autreEtudiant);
+        apres.accepter(aRetenir.getId(), etudiant);
+        assertThat(aRetenir.getStatut()).isEqualTo(StatutCandidature.ACCEPTEE);
+        assertThat(aRetirer.getStatut()).isEqualTo(StatutCandidature.RETIREE);
+        assertThat(offre.getStatut()).isEqualTo(StatutOffre.POURVUE);
     }
 
     @Test

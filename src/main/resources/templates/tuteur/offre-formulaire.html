@@ -55,6 +55,14 @@
                        th:attr="aria-invalid=${#fields.hasErrors('nombrePostes')}">
                 <span class="erreur-champ" th:if="${#fields.hasErrors('nombrePostes')}" th:errors="*{nombrePostes}"></span>
             </div>
+            <div class="champ">
+                <label for="dateLimite">Date limite de candidature</label>
+                <span class="aide" id="aide-date-limite">Les étudiants peuvent candidater jusqu'à cette date incluse.
+                    Obligatoire pour soumettre l'offre, et elle ne doit pas être déjà passée à la soumission.</span>
+                <input type="date" th:field="*{dateLimite}" aria-describedby="aide-date-limite"
+                       th:attr="aria-invalid=${#fields.hasErrors('dateLimite')}">
+                <span class="erreur-champ" th:if="${#fields.hasErrors('dateLimite')}" th:errors="*{dateLimite}"></span>
+            </div>
             <p class="aide">L'offre est enregistrée en brouillon ; vous la soumettrez ensuite au responsable de filière.</p>
             <div>
                 <button type="submit" class="bouton">Enregistrer le brouillon</button>

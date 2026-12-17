@@ -1,11 +1,14 @@
 package fr.stageflow.service;
 
+import java.time.LocalDate;
+
 /**
  * Contenu saisi par le tuteur pour une offre (EF-03). La validation est faite ici,
- * côté serveur, quel que soit le canal d'entrée.
+ * côté serveur, quel que soit le canal d'entrée. La date limite de candidature est facultative
+ * sur un brouillon : elle est exigée, et contrôlée, au moment de la soumission.
  */
 public record OffreDonnees(String titre, String description, Long filiereId, Integer dureeSemaines,
-                           String lieu, Integer nombrePostes) {
+                           String lieu, Integer nombrePostes, LocalDate dateLimite) {
 
     public static final int TITRE_MAX = 150;
     public static final int DESCRIPTION_MAX = 5000;

@@ -80,7 +80,8 @@ class ParcoursIntegrationTest {
                         .param("filiereId", idFiliere("INFO").toString())
                         .param("dureeSemaines", "10")
                         .param("lieu", "Grenoble")
-                        .param("nombrePostes", "1"))
+                        .param("nombrePostes", "1")
+                        .param("dateLimite", java.time.LocalDate.now().plusDays(30).toString()))
                 .andExpect(status().is3xxRedirection());
         Offre offre = derniereOffreDe("Stage intégration continue");
         Long id = offre.getId();
@@ -93,7 +94,8 @@ class ParcoursIntegrationTest {
                         .param("filiereId", idFiliere("INFO").toString())
                         .param("dureeSemaines", "12")
                         .param("lieu", "Grenoble")
-                        .param("nombrePostes", "1"))
+                        .param("nombrePostes", "1")
+                        .param("dateLimite", java.time.LocalDate.now().plusDays(30).toString()))
                 .andExpect(redirectedUrl("/tuteur/offres/" + id));
         assertThat(offre.getDureeSemaines()).isEqualTo(12);
 
@@ -180,6 +182,63 @@ class ParcoursIntegrationTest {
         mvc.perform(get("/responsable/tableau-de-bord").with(en("helene.rousseau")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("25,0 %")));
+    }
+
+    @Test
+    void uneOffreDontLaDateLimiteEstPasseeEstMasqueeAuxEtudiantsMaisSuivieNormalement() throws Exception {
+        Offre close = derniereOffreDe("Développeur d'applications mobiles");
+        Long id = close.getId();
+        String limite = close.getDateLimite().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+
+        // EF-05 : absente de la liste et de la recherche, fiche inaccessible sans candidature
+        mvc.perform(get("/etudiant/offres").with(en("dylan.robert")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("applications mobiles"))));
+        mvc.perform(get("/etudiant/offres").param("lieu", "Lille").with(en("dylan.robert")))
+                .andExpect(model().attribute("offres", List.of()));
+        mvc.perform(get("/etudiant/offres/" + id).with(en("dylan.robert"))).andExpect(status().isForbidden());
+
+        // EF-06 : nouvelle candidature refusée
+        mvc.perform(post("/etudiant/offres/" + id + "/candidater").with(en("dylan.robert")).with(csrf())
+                        .param("lettreMotivation", "Trop tard ?"))
+                .andExpect(flash().attribute("erreur", "La date limite de candidature de cette offre est passée."));
+
+        // l'étudiant qui a déjà candidaté revoit l'offre, sans formulaire de candidature
+        mvc.perform(get("/etudiant/offres/" + id).with(en("bruno.petit")))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("peutCandidater", false))
+                .andExpect(content().string(containsString(limite)));
+
+        // EF-07 : sa candidature active se traite normalement
+        Utilisateur bruno = utilisateurRepository.findByIdentifiant("bruno.petit").orElseThrow();
+        Candidature c = candidatureRepository.findByOffreAndEtudiant(close, bruno).orElseThrow();
+        assertThat(c.getStatut()).isEqualTo(StatutCandidature.EN_ETUDE);
+        mvc.perform(post("/tuteur/candidatures/" + c.getId() + "/statut").with(en("julien.mercier")).with(csrf())
+                .param("statut", "RETENUE")).andExpect(flash().attributeExists("succes"));
+        assertThat(c.getStatut()).isEqualTo(StatutCandidature.RETENUE);
+
+        // le tuteur et la responsable voient toujours l'offre avec sa date limite
+        mvc.perform(get("/tuteur/offres").with(en("julien.mercier")))
+                .andExpect(content().string(containsString(limite)));
+        mvc.perform(get("/tuteur/offres/" + id).with(en("julien.mercier")))
+                .andExpect(content().string(containsString("Date limite passée")));
+        mvc.perform(get("/responsable/offres/" + id).with(en("helene.rousseau")))
+                .andExpect(status().isOk()).andExpect(content().string(containsString(limite)));
+    }
+
+    @Test
+    void soumissionSansDateLimiteRefuseeDepuisLInterface() throws Exception {
+        mvc.perform(post("/tuteur/offres").with(en("julien.mercier")).with(csrf())
+                        .param("titre", "Stage sans date")
+                        .param("description", "d")
+                        .param("filiereId", idFiliere("INFO").toString())
+                        .param("dureeSemaines", "8")
+                        .param("lieu", "Lyon")
+                        .param("nombrePostes", "1"))
+                .andExpect(status().is3xxRedirection());
+        Long id = derniereOffreDe("Stage sans date").getId();
+        mvc.perform(post("/tuteur/offres/" + id + "/soumettre").with(en("julien.mercier")).with(csrf()))
+                .andExpect(flash().attributeExists("erreur"));
+        assertThat(derniereOffreDe("Stage sans date").getStatut()).isEqualTo(StatutOffre.BROUILLON);
     }
 
     @Test

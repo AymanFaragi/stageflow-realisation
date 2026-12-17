@@ -35,6 +35,9 @@
                 <span th:text="${o.lieu}">Lieu</span> ·
                 <span th:text="${o.dureeSemaines} + ' semaines'">12 semaines</span> ·
                 <span th:text="${o.postesRestants} + ' poste(s) disponible(s)'">1 poste</span>
+                <th:block th:if="${o.dateLimite != null}"> ·
+                    <span th:text="'Candidature jusqu\'au ' + ${#temporals.format(o.dateLimite, 'dd/MM/yyyy')} + ' inclus'">Date limite</span>
+                </th:block>
             </p>
             <p th:text="${#strings.abbreviate(o.description, 220)}">Description</p>
             <p th:if="${offresCandidatees.contains(o.id)}"><span class="badge">Vous avez candidaté</span></p>

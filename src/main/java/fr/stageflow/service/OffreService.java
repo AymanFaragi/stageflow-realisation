@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
@@ -68,8 +69,23 @@ public class OffreService {
     public Offre soumettre(Long offreId, Utilisateur tuteur) {
         Offre offre = charger(offreId);
         Autorisations.exigerTuteurDeLOffre(tuteur, offre);
+        if (offre.getStatut() == StatutOffre.BROUILLON) {
+            exigerDateLimiteValide(offre);
+        }
         changerStatut(offre, StatutOffre.SOUMISE, tuteur, null);
         return offre;
+    }
+
+    /** Contrôles de la date limite à la soumission : obligatoire et pas déjà passée. */
+    private void exigerDateLimiteValide(Offre offre) {
+        if (offre.getDateLimite() == null) {
+            throw new RegleMetierException(
+                    "La date limite de candidature est obligatoire pour soumettre l'offre : modifiez l'offre pour la renseigner.");
+        }
+        if (offre.dateLimiteDepassee(aujourdhui())) {
+            throw new RegleMetierException(
+                    "La date limite de candidature est déjà passée : modifiez l'offre pour la reporter avant de la soumettre.");
+        }
     }
 
     @Transactional(readOnly = true)
@@ -91,6 +107,10 @@ public class OffreService {
         Offre offre = charger(offreId);
         Autorisations.exigerResponsableDeLOffre(responsable, offre);
         exigerStatut(offre, StatutOffre.SOUMISE, "Seule une offre soumise peut être publiée.");
+        if (offre.dateLimiteDepassee(aujourdhui())) {
+            throw new RegleMetierException("La date limite de candidature de cette offre est passée : "
+                    + "refusez-la avec un motif pour que le tuteur la reporte.");
+        }
         changerStatut(offre, StatutOffre.PUBLIEE, responsable, null);
         offre.enregistrerRefus(null);
         return offre;
@@ -130,24 +150,27 @@ public class OffreService {
 
     // ----- Étudiant -----
 
-    /** Offres publiées de la filière de l'étudiant, filtrées par mot-clé et par lieu (EF-05). */
+    /**
+     * Offres publiées de la filière de l'étudiant dont la date limite n'est pas passée,
+     * filtrées par mot-clé et par lieu (EF-05).
+     */
     @Transactional(readOnly = true)
     public List<Offre> rechercherPourEtudiant(Utilisateur etudiant, String motCle, String lieu) {
         Autorisations.exigerRole(etudiant, Role.ETUDIANT);
         return offreRepository.rechercher(etudiant.getFiliere(), StatutOffre.PUBLIEE,
-                motifLike(motCle), motifLike(lieu));
+                motifLike(motCle), motifLike(lieu), aujourdhui());
     }
 
     /**
-     * Un étudiant consulte une offre publiée de sa filière, ou une offre de sa filière
-     * à laquelle il a déjà candidaté (même pourvue).
+     * Un étudiant consulte une offre de sa filière ouverte aux candidatures (publiée, date limite
+     * non passée), ou une offre de sa filière à laquelle il a déjà candidaté (même pourvue ou close).
      */
     @Transactional(readOnly = true)
     public Offre consulterPourEtudiant(Long offreId, Utilisateur etudiant) {
         Autorisations.exigerRole(etudiant, Role.ETUDIANT);
         Offre offre = charger(offreId);
         boolean visible = etudiant.appartientAFiliere(offre.getFiliere())
-                && (offre.getStatut() == StatutOffre.PUBLIEE
+                && (offre.ouverteAuxCandidatures(aujourdhui())
                 || candidatureRepository.existsByOffreAndEtudiant(offre, etudiant));
         if (!visible) {
             throw new AccesRefuseException("Accès refusé.");
@@ -156,6 +179,11 @@ public class OffreService {
     }
 
     // ----- Commun -----
+
+    /** Date du jour selon l'horloge de l'application. */
+    public LocalDate aujourdhui() {
+        return LocalDate.now(horloge);
+    }
 
     @Transactional(readOnly = true)
     public List<Filiere> filieres() {
@@ -181,7 +209,7 @@ public class OffreService {
         Filiere filiere = filiereRepository.findById(donnees.filiereId())
                 .orElseThrow(() -> new RegleMetierException("La filière ciblée n'existe pas."));
         offre.definirContenu(donnees.titre(), donnees.description(), filiere, donnees.dureeSemaines(),
-                donnees.lieu(), donnees.nombrePostes());
+                donnees.lieu(), donnees.nombrePostes(), donnees.dateLimite());
     }
 
     private void changerStatut(Offre offre, StatutOffre cible, Utilisateur auteur, String commentaire) {

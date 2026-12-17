@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
@@ -50,6 +51,9 @@ public class CandidatureService {
         }
         if (offre.getStatut() != StatutOffre.PUBLIEE) {
             throw new RegleMetierException("On ne peut candidater qu'à une offre publiée.");
+        }
+        if (offre.dateLimiteDepassee(LocalDate.now(horloge))) {
+            throw new RegleMetierException("La date limite de candidature de cette offre est passée.");
         }
         String lettreNettoyee = lettre == null ? "" : lettre.strip();
         if (lettreNettoyee.isEmpty()) {

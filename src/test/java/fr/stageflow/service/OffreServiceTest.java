@@ -21,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
@@ -47,6 +48,8 @@ class OffreServiceTest {
     @Mock
     private HistoriqueService historiqueService;
 
+    private static final LocalDate AUJOURDHUI = Fabrique.MAINTENANT.toLocalDate();
+
     private OffreService service;
 
     private final Filiere info = Fabrique.filiere("INFO");
@@ -70,7 +73,8 @@ class OffreServiceTest {
     }
 
     private OffreDonnees donnees() {
-        return new OffreDonnees("  Développeur  ", "Description", info.getId(), 12, "Lyon", 2);
+        return new OffreDonnees("  Développeur  ", "Description", info.getId(), 12, "Lyon", 2,
+                Fabrique.DATE_LIMITE);
     }
 
     private Offre enregistrer(Offre offre) {
@@ -98,7 +102,7 @@ class OffreServiceTest {
 
     @Test
     void creationAvecDonneesInvalidesRefusee() {
-        OffreDonnees invalide = new OffreDonnees("", "d", info.getId(), 12, "Lyon", 1);
+        OffreDonnees invalide = new OffreDonnees("", "d", info.getId(), 12, "Lyon", 1, null);
         assertThatThrownBy(() -> service.creer(tuteur, invalide)).isInstanceOf(RegleMetierException.class)
                 .hasMessageContaining("titre");
         verify(offreRepository, never()).save(any());
@@ -106,7 +110,7 @@ class OffreServiceTest {
 
     @Test
     void creationAvecFiliereInconnueRefusee() {
-        OffreDonnees donnees = new OffreDonnees("t", "d", 999_999L, 12, "Lyon", 1);
+        OffreDonnees donnees = new OffreDonnees("t", "d", 999_999L, 12, "Lyon", 1, null);
         assertThatThrownBy(() -> service.creer(tuteur, donnees)).isInstanceOf(RegleMetierException.class);
     }
 
@@ -132,10 +136,88 @@ class OffreServiceTest {
     @Test
     void modificationDUnBrouillon() {
         Offre offre = enregistrer(Fabrique.offre(tuteur, info, 1));
-        service.modifier(offre.getId(), tuteur, new OffreDonnees("Nouveau", "Desc", info.getId(), 4, "Nice", 3));
+        LocalDate nouvelleLimite = Fabrique.DATE_LIMITE.plusDays(10);
+        service.modifier(offre.getId(), tuteur,
+                new OffreDonnees("Nouveau", "Desc", info.getId(), 4, "Nice", 3, nouvelleLimite));
         assertThat(offre.getTitre()).isEqualTo("Nouveau");
         assertThat(offre.getNombrePostes()).isEqualTo(3);
         assertThat(offre.getLieu()).isEqualTo("Nice");
+        assertThat(offre.getDateLimite()).isEqualTo(nouvelleLimite);
+    }
+
+    @Test
+    void creationDUnBrouillonSansDateLimitePermise() {
+        Offre offre = service.creer(tuteur, new OffreDonnees("t", "d", info.getId(), 4, "Lyon", 1, null));
+        assertThat(offre.getStatut()).isEqualTo(StatutOffre.BROUILLON);
+        assertThat(offre.getDateLimite()).isNull();
+    }
+
+    // ----- Date limite de candidature -----
+
+    @Test
+    void soumissionSansDateLimiteRefusee() {
+        Offre offre = enregistrer(Fabrique.offre(tuteur, info, 1, null));
+        Long id = offre.getId();
+        assertThatThrownBy(() -> service.soumettre(id, tuteur)).isInstanceOf(RegleMetierException.class)
+                .hasMessageContaining("date limite").hasMessageContaining("obligatoire");
+        assertThat(offre.getStatut()).isEqualTo(StatutOffre.BROUILLON);
+        verify(historiqueService, never()).enregistrer(any(), any(), any(), eq(StatutOffre.SOUMISE), any(), any());
+    }
+
+    @Test
+    void soumissionAvecDateLimitePasseeRefusee() {
+        Offre offre = enregistrer(Fabrique.offre(tuteur, info, 1, AUJOURDHUI.minusDays(1)));
+        Long id = offre.getId();
+        assertThatThrownBy(() -> service.soumettre(id, tuteur)).isInstanceOf(RegleMetierException.class)
+                .hasMessageContaining("déjà passée");
+        assertThat(offre.getStatut()).isEqualTo(StatutOffre.BROUILLON);
+
+        // après report de la date limite, la soumission est acceptée
+        service.modifier(id, tuteur, donnees());
+        service.soumettre(id, tuteur);
+        assertThat(offre.getStatut()).isEqualTo(StatutOffre.SOUMISE);
+    }
+
+    @Test
+    void soumissionLeJourDeLaDateLimiteAcceptee() {
+        Offre offre = enregistrer(Fabrique.offre(tuteur, info, 1, AUJOURDHUI));
+        service.soumettre(offre.getId(), tuteur);
+        assertThat(offre.getStatut()).isEqualTo(StatutOffre.SOUMISE);
+    }
+
+    @Test
+    void publicationApresLaDateLimiteRefusee() {
+        Offre offre = enregistrer(Fabrique.offre(tuteur, info, 1, AUJOURDHUI.minusDays(1)));
+        offre.passerA(StatutOffre.SOUMISE);
+        Long id = offre.getId();
+        assertThatThrownBy(() -> service.publier(id, respInfo)).isInstanceOf(RegleMetierException.class)
+                .hasMessageContaining("date limite");
+        assertThat(offre.getStatut()).isEqualTo(StatutOffre.SOUMISE);
+        // le responsable peut toujours la refuser pour que le tuteur la reporte
+        service.refuser(id, respInfo, "Date limite à reporter");
+        assertThat(offre.getStatut()).isEqualTo(StatutOffre.BROUILLON);
+    }
+
+    @Test
+    void uneOffreDontLaDateLimiteEstPasseeResteVisibleDuTuteurEtDuResponsable() {
+        Offre close = enregistrer(Fabrique.offrePubliee(tuteur, info, 1, AUJOURDHUI.minusDays(1)));
+        Long id = close.getId();
+        assertThat(service.consulterPourTuteur(id, tuteur)).isSameAs(close);
+        assertThat(service.consulterPourResponsable(id, respInfo)).isSameAs(close);
+    }
+
+    @Test
+    void unEtudiantNeVoitPlusUneOffreDontLaDateLimiteEstPassee() {
+        Offre close = enregistrer(Fabrique.offrePubliee(tuteur, info, 1, AUJOURDHUI.minusDays(1)));
+        Offre dernierJour = enregistrer(Fabrique.offrePubliee(tuteur, info, 1, AUJOURDHUI));
+        Long id = close.getId();
+        assertThat(service.consulterPourEtudiant(dernierJour.getId(), etudiantInfo)).isSameAs(dernierJour);
+        assertThatThrownBy(() -> service.consulterPourEtudiant(id, etudiantInfo))
+                .isInstanceOf(AccesRefuseException.class);
+
+        // ... sauf s'il y a déjà candidaté
+        when(candidatureRepository.existsByOffreAndEtudiant(close, etudiantInfo)).thenReturn(true);
+        assertThat(service.consulterPourEtudiant(id, etudiantInfo)).isSameAs(close);
     }
 
     @Test
@@ -256,9 +338,11 @@ class OffreServiceTest {
 
     @Test
     void rechercheEtudiantUtiliseSaFiliereEtDesMotifsEchappes() {
-        when(offreRepository.rechercher(info, StatutOffre.PUBLIEE, "%java%", "%")).thenReturn(List.of());
+        when(offreRepository.rechercher(info, StatutOffre.PUBLIEE, "%java%", "%", AUJOURDHUI)).thenReturn(List.of());
         assertThat(service.rechercherPourEtudiant(etudiantInfo, " Java ", null)).isEmpty();
-        verify(offreRepository).rechercher(eq(info), eq(StatutOffre.PUBLIEE), eq("%java%"), eq("%"));
+        // la date du jour est transmise pour exclure les offres dont la date limite est passée
+        verify(offreRepository).rechercher(eq(info), eq(StatutOffre.PUBLIEE), eq("%java%"), eq("%"),
+                eq(AUJOURDHUI));
         assertThatThrownBy(() -> service.rechercherPourEtudiant(tuteur, "x", "y"))
                 .isInstanceOf(AccesRefuseException.class);
     }

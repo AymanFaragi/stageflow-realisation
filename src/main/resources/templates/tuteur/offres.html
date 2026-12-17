@@ -18,6 +18,7 @@
                 <th scope="col">Filière ciblée</th>
                 <th scope="col">Lieu</th>
                 <th scope="col">Postes attribués</th>
+                <th scope="col">Date limite</th>
                 <th scope="col">Statut</th>
             </tr>
             </thead>
@@ -27,6 +28,7 @@
                 <td th:text="${o.filiere.nom}">Filière</td>
                 <td th:text="${o.lieu}">Lieu</td>
                 <td th:text="${o.postesAttribues} + ' / ' + ${o.nombrePostes}">0 / 1</td>
+                <td><th:block th:replace="~{fragments/mise-en-page :: date-limite(${o})}"></th:block></td>
                 <td><span th:class="'badge badge-' + ${o.statut}" th:text="${o.statut.libelle}">Brouillon</span></td>
             </tr>
             </tbody>
