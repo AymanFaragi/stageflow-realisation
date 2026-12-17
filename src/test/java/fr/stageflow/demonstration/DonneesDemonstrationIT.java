@@ -132,7 +132,7 @@ class DonneesDemonstrationIT {
     }
 
     @Test
-    @DisplayName("CA-04.1 – T-04.18 : les candidatures de donnees.md § 6, hors O6, sont soumises avec leur historique")
+    @DisplayName("CA-04.1, CA-05.1 – T-04.18 : les candidatures de donnees.md § 6, hors O6, ont leur historique")
     void creeLesCandidatures() {
         assertThat(lignes("""
                 SELECT u.identifiant || '|' || o.titre || '|' || c.statut || '|' || a.identifiant || '|'
@@ -143,16 +143,47 @@ class DonneesDemonstrationIT {
                 WHERE h.date_heure BETWEEN CURRENT_TIMESTAMP - INTERVAL '30' DAY AND CURRENT_TIMESTAMP
                       AND h.date_heure > (SELECT MAX(p.date_heure) FROM changement_offre p
                                           WHERE p.offre_id = o.id)""")).containsExactlyInAnyOrder(
-                "ines.caron|Développeur web|SOUMISE|ines.caron|aucun|SOUMISE",
+                "ines.caron|Développeur web|RETENUE|ines.caron|aucun|SOUMISE",
+                "ines.caron|Développeur web|RETENUE|nadia.leroux|SOUMISE|EN_ETUDE",
+                "ines.caron|Développeur web|RETENUE|nadia.leroux|EN_ETUDE|RETENUE",
                 "ines.caron|Testeur logiciel|SOUMISE|ines.caron|aucun|SOUMISE",
-                "ines.caron|Administrateur réseau|SOUMISE|ines.caron|aucun|SOUMISE",
+                "ines.caron|Administrateur réseau|EN_ETUDE|ines.caron|aucun|SOUMISE",
+                "ines.caron|Administrateur réseau|EN_ETUDE|marc.dubreuil|SOUMISE|EN_ETUDE",
                 "ines.caron|Analyste de données|SOUMISE|ines.caron|aucun|SOUMISE",
-                "ines.caron|Intégrateur web|SOUMISE|ines.caron|aucun|SOUMISE",
+                "ines.caron|Intégrateur web|EN_ETUDE|ines.caron|aucun|SOUMISE",
+                "ines.caron|Intégrateur web|EN_ETUDE|paul.garnier|SOUMISE|EN_ETUDE",
                 "hugo.bernard|Analyste de données|SOUMISE|hugo.bernard|aucun|SOUMISE",
-                "hugo.bernard|Intégrateur web|SOUMISE|hugo.bernard|aucun|SOUMISE",
+                "hugo.bernard|Intégrateur web|REFUSEE|hugo.bernard|aucun|SOUMISE",
+                "hugo.bernard|Intégrateur web|REFUSEE|paul.garnier|SOUMISE|EN_ETUDE",
+                "hugo.bernard|Intégrateur web|REFUSEE|paul.garnier|EN_ETUDE|REFUSEE",
                 "noe.lambert|Développeur web|SOUMISE|noe.lambert|aucun|SOUMISE",
                 "sacha.petit|Assistanat comptable|SOUMISE|sacha.petit|aucun|SOUMISE");
         assertThat(lignes("SELECT id FROM candidature")).hasSize(9);
+    }
+
+    @Test
+    @DisplayName("CA-05.1 – T-05.14 : le dernier changement de chaque candidature est celui de donnees.md § 6")
+    void faitAvancerLesCandidatures() {
+        assertThat(lignes("""
+                SELECT u.identifiant || '|' || o.titre || '|' || c.statut || '|' || a.identifiant
+                FROM candidature c JOIN utilisateur u ON u.id = c.etudiant_id JOIN offre o ON o.id = c.offre_id
+                     JOIN changement_candidature h ON h.candidature_id = c.id
+                     JOIN utilisateur a ON a.id = h.auteur_id
+                WHERE h.id = (SELECT MAX(d.id) FROM changement_candidature d WHERE d.candidature_id = c.id)
+                      AND h.nouveau_statut = c.statut""")).containsExactlyInAnyOrder(
+                "ines.caron|Développeur web|RETENUE|nadia.leroux",
+                "ines.caron|Testeur logiciel|SOUMISE|ines.caron",
+                "ines.caron|Administrateur réseau|EN_ETUDE|marc.dubreuil",
+                "ines.caron|Analyste de données|SOUMISE|ines.caron",
+                "ines.caron|Intégrateur web|EN_ETUDE|paul.garnier",
+                "hugo.bernard|Analyste de données|SOUMISE|hugo.bernard",
+                "hugo.bernard|Intégrateur web|REFUSEE|paul.garnier",
+                "noe.lambert|Développeur web|SOUMISE|noe.lambert",
+                "sacha.petit|Assistanat comptable|SOUMISE|sacha.petit");
+        assertThat(lignes("""
+                SELECT h.id FROM changement_candidature h JOIN changement_candidature p
+                     ON p.candidature_id = h.candidature_id AND p.id < h.id
+                WHERE p.date_heure >= h.date_heure""")).as("dates croissantes dans chaque historique").isEmpty();
     }
 
     private List<String> lignes(String sql) {
