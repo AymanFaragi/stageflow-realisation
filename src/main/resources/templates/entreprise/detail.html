@@ -17,6 +17,7 @@
     <dt>Postes attribués</dt>
     <dd th:text="|${offre.postesAttribues} sur ${offre.contenu.nombrePostes}|">0 sur 1</dd>
     <th:block th:replace="~{offres/contenu :: caracteristiques(${offre.contenu})}"/>
+    <th:block th:replace="~{offres/contenu :: dateLimite(${offre.dateLimite})}"/>
   </dl>
   <th:block th:replace="~{offres/contenu :: description(${offre.contenu})}"/>
   <th:block th:if="${offre.modifiable}">

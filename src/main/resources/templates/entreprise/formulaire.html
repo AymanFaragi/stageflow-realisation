@@ -10,7 +10,7 @@
   <p class="message erreur" role="alert" th:if="${#fields.hasErrors('${offreForm.*}')}">
     L’offre n’est pas enregistrée. Corrigez les champs signalés.
   </p>
-  <p>Tous les champs sont obligatoires.</p>
+  <p>Tous les champs sont obligatoires, sauf la date limite de candidature, qui ne l’est que pour soumettre l’offre.</p>
   <form method="post" class="colonne large" novalidate th:object="${offreForm}"
         th:action="${version == null} ? @{/entreprise/offres} : @{/entreprise/offres/{id}/modifier(id=${id})}">
     <input type="hidden" name="version" th:if="${version != null}" th:value="${version}">
@@ -51,6 +51,12 @@
            th:aria-describedby="${#fields.hasErrors('nombrePostes')} ? 'nombrePostes-erreur'">
     <p class="erreur-champ" id="nombrePostes-erreur" th:if="${#fields.hasErrors('nombrePostes')}"
        th:errors="*{nombrePostes}">Erreur</p>
+    <label for="dateLimite">Date limite de candidature (dernier jour inclus, obligatoire pour soumettre)</label>
+    <input type="date" th:field="*{dateLimite}"
+           th:aria-invalid="${#fields.hasErrors('dateLimite')} ? 'true'"
+           th:aria-describedby="${#fields.hasErrors('dateLimite')} ? 'dateLimite-erreur'">
+    <p class="erreur-champ" id="dateLimite-erreur" th:if="${#fields.hasErrors('dateLimite')}"
+       th:errors="*{dateLimite}">Erreur</p>
     <div class="actions">
       <button type="submit">Enregistrer le brouillon</button>
       <a th:href="${version == null} ? @{/entreprise/offres} : @{/entreprise/offres/{id}(id=${id})}">Annuler</a>

@@ -6,7 +6,9 @@ import fr.stageflow.domaine.LimitesOffre;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
 import org.hibernate.validator.constraints.Range;
+import org.springframework.format.annotation.DateTimeFormat;
 
 /** Saisie d'une offre par un tuteur. Les messages sont dans messages.properties. */
 public class OffreForm {
@@ -34,6 +36,10 @@ public class OffreForm {
     @Range(min = LimitesOffre.POSTES_MIN, max = LimitesOffre.POSTES_MAX, message = "{offre.postes.limites}")
     private Integer nombrePostes;
 
+    /** Facultative pour un brouillon : le domaine l'exige à la soumission (D-34). */
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    private LocalDate dateLimite;
+
     static OffreForm de(OffreAModifier offre) {
         OffreForm formulaire = new OffreForm();
         formulaire.titre = offre.contenu().titre();
@@ -42,6 +48,7 @@ public class OffreForm {
         formulaire.dureeSemaines = offre.contenu().dureeSemaines();
         formulaire.lieu = offre.contenu().lieu();
         formulaire.nombrePostes = offre.contenu().nombrePostes();
+        formulaire.dateLimite = offre.dateLimite();
         return formulaire;
     }
 
@@ -96,6 +103,14 @@ public class OffreForm {
 
     public void setNombrePostes(Integer nombrePostes) {
         this.nombrePostes = nombrePostes;
+    }
+
+    public LocalDate getDateLimite() {
+        return dateLimite;
+    }
+
+    public void setDateLimite(LocalDate dateLimite) {
+        this.dateLimite = dateLimite;
     }
 
     /** Chaque retour à la ligne, envoyé en deux caractères, est ramené à un seul avant le contrôle de longueur. */

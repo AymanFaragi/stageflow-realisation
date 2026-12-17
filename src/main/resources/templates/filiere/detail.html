@@ -12,6 +12,7 @@
     <dt>Statut</dt>
     <dd th:text="#{|statut.offre.${offre.statut}|}">Statut</dd>
     <th:block th:replace="~{offres/contenu :: caracteristiques(${offre.contenu})}"/>
+    <th:block th:replace="~{offres/contenu :: dateLimite(${offre.dateLimite})}"/>
   </dl>
   <th:block th:replace="~{offres/contenu :: description(${offre.contenu})}"/>
   <th:block th:if="${offre.aDecider}">

@@ -8,11 +8,13 @@ import fr.stageflow.persistance.FiliereRepository;
 import fr.stageflow.persistance.OffreRepository;
 import fr.stageflow.persistance.UtilisateurRepository;
 import java.text.Collator;
-import java.time.Instant;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -27,12 +29,21 @@ public class OffreEntrepriseService {
     private final OffreRepository offres;
     private final FiliereRepository filieres;
     private final UtilisateurRepository utilisateurs;
+    private final Clock horloge;
 
+    /** Avec l'horloge du système. */
     public OffreEntrepriseService(OffreRepository offres, FiliereRepository filieres,
             UtilisateurRepository utilisateurs) {
+        this(offres, filieres, utilisateurs, Clock.systemUTC());
+    }
+
+    @Autowired
+    public OffreEntrepriseService(OffreRepository offres, FiliereRepository filieres,
+            UtilisateurRepository utilisateurs, Clock horloge) {
         this.offres = offres;
         this.filieres = filieres;
         this.utilisateurs = utilisateurs;
+        this.horloge = horloge;
     }
 
     /** Toutes les offres de l'entreprise du tuteur, par titre. */
@@ -72,30 +83,43 @@ public class OffreEntrepriseService {
         return new OffreAModifier(offre);
     }
 
-    /** Enregistre un brouillon et renvoie son id. */
+    /** Enregistre un brouillon et renvoie son id. La date limite peut être vide ou passée (D-34). */
     @PreAuthorize(TUTEUR)
     @Transactional
-    public Long creer(ContenuOffre contenu, Long filiereId, UtilisateurConnecte tuteur) {
-        return offres.save(Offre.creer(contenu, filiere(filiereId), auteur(tuteur), Instant.now())).getId();
+    public Long creer(ContenuOffre contenu, LocalDate dateLimite, Long filiereId, UtilisateurConnecte tuteur) {
+        return offres.save(Offre.creer(contenu, dateLimite, filiere(filiereId), auteur(tuteur), horloge.instant()))
+                .getId();
+    }
+
+    /** Comme la modification complète, sans toucher à la date limite. */
+    @PreAuthorize(TUTEUR)
+    @Transactional
+    public void modifier(Long id, long version, ContenuOffre contenu, Long filiereId, UtilisateurConnecte tuteur) {
+        brouillonAModifier(id, version, tuteur).modifier(contenu, filiere(filiereId));
     }
 
     /** La version est celle que le tuteur a lue avant de modifier le brouillon. */
     @PreAuthorize(TUTEUR)
     @Transactional
-    public void modifier(Long id, long version, ContenuOffre contenu, Long filiereId, UtilisateurConnecte tuteur) {
-        Offre offre = autoriser(offres.findVerrouilleeById(id), tuteur);
-        offre.verifierModifiable();
-        if (offre.getVersion() != version) {
-            throw new VersionPerimeeException("Offre modifiée depuis sa lecture : " + id);
-        }
-        offre.modifier(contenu, filiere(filiereId));
+    public void modifier(Long id, long version, ContenuOffre contenu, LocalDate dateLimite, Long filiereId,
+            UtilisateurConnecte tuteur) {
+        brouillonAModifier(id, version, tuteur).modifier(contenu, dateLimite, filiere(filiereId));
     }
 
     @PreAuthorize(TUTEUR)
     @Transactional
     public void soumettre(Long id, UtilisateurConnecte tuteur) {
         Offre offre = autoriser(offres.findVerrouilleeById(id), tuteur);
-        offre.soumettre(auteur(tuteur), Instant.now());
+        offre.soumettre(auteur(tuteur), horloge.instant());
+    }
+
+    private Offre brouillonAModifier(Long id, long version, UtilisateurConnecte tuteur) {
+        Offre offre = autoriser(offres.findVerrouilleeById(id), tuteur);
+        offre.verifierModifiable();
+        if (offre.getVersion() != version) {
+            throw new VersionPerimeeException("Offre modifiée depuis sa lecture : " + id);
+        }
+        return offre;
     }
 
     private static Offre autoriser(Optional<Offre> lue, UtilisateurConnecte tuteur) {

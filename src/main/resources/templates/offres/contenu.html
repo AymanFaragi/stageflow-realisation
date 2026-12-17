@@ -13,6 +13,10 @@
     <dt>Nombre de postes</dt>
     <dd th:text="${offre.nombrePostes}">1</dd>
   </th:block>
+  <th:block th:fragment="dateLimite(date)">
+    <dt>Date limite de candidature</dt>
+    <dd th:text="${date == null} ? 'Non fixée' : ${#temporals.format(date, 'dd/MM/yyyy')}">31/12/2099</dd>
+  </th:block>
 </dl>
 <th:block th:fragment="description(offre)">
   <h2>Description</h2>

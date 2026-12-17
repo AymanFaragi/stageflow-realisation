@@ -51,7 +51,7 @@ public class Candidature {
     /** Envoie une candidature. « precedentes » contient toutes celles de l'étudiant, de tout statut. */
     public static Candidature envoyer(Utilisateur etudiant, Offre offre, String lettre,
             Collection<Candidature> precedentes, Instant date) {
-        verifierEnvoiPossible(etudiant, offre, precedentes);
+        verifierEnvoiPossible(etudiant, offre, precedentes, date);
         ContenuOffre.verifierTexte("lettre", lettre, LimitesCandidature.LETTRE);
         Candidature candidature = new Candidature();
         candidature.etudiant = etudiant;
@@ -61,14 +61,27 @@ public class Candidature {
         return candidature;
     }
 
+    /** Les refus de l'envoi, au jour de l'instant donné. */
     public static void verifierEnvoiPossible(Utilisateur etudiant, Offre offre,
-            Collection<Candidature> precedentes) {
-        empechement(etudiant, offre, precedentes).ifPresent(raison -> {
+            Collection<Candidature> precedentes, Instant date) {
+        empechement(etudiant, offre, precedentes, date).ifPresent(raison -> {
             throw new RegleNonRespecteeException(raison);
         });
     }
 
-    /** Ce qui empêche l'étudiant de candidater à cette offre, ou rien s'il le peut (EF-06, RG-03). */
+    /**
+     * Ce qui empêche l'étudiant de candidater à cette offre au jour de l'instant donné, ou rien s'il le peut : les
+     * règles qui ne dépendent pas du jour, puis la date limite (D-36).
+     */
+    public static Optional<String> empechement(Utilisateur etudiant, Offre offre,
+            Collection<Candidature> precedentes, Instant date) {
+        return empechement(etudiant, offre, precedentes).or(() -> offre.dateLimitePassee(date)
+                ? Optional.of("La date limite de candidature de cette offre est passée : elle n’accepte plus de "
+                        + "candidature.")
+                : Optional.empty());
+    }
+
+    /** Ce qui empêche l'étudiant de candidater à cette offre, hors date limite, ou rien (EF-06, RG-03). */
     public static Optional<String> empechement(Utilisateur etudiant, Offre offre,
             Collection<Candidature> precedentes) {
         String raison = null;

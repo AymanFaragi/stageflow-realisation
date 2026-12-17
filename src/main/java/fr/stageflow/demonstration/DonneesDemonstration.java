@@ -1,6 +1,7 @@
 package fr.stageflow.demonstration;
 
 import fr.stageflow.domaine.Candidature;
+import fr.stageflow.domaine.Calendrier;
 import fr.stageflow.domaine.ContenuOffre;
 import fr.stageflow.domaine.Entreprise;
 import fr.stageflow.domaine.Filiere;
@@ -14,6 +15,7 @@ import fr.stageflow.persistance.OffreRepository;
 import fr.stageflow.persistance.UtilisateurRepository;
 import java.security.SecureRandom;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HexFormat;
@@ -130,37 +132,39 @@ public class DonneesDemonstration implements ApplicationRunner {
         Utilisateur marc = comptes.get(MARC);
         Utilisateur claire = comptes.get("claire.fontaine");
         Utilisateur yves = comptes.get("yves.marchand");
+        // J est le jour du démarrage à l'heure de Paris : O3 a une date limite passée, à J−1 (C-01).
+        LocalDate jour = Calendrier.jour(Instant.now());
         return List.of(
                 publiee(new ContenuOffre(DEVELOPPEUR_WEB,
                         "Créer les pages du site interne et corriger les anomalies signalées.", 12, TOURS, 2),
-                        informatique, paul, claire, ilYA(28)),
+                        jour.plusDays(30), informatique, paul, claire, ilYA(28)),
                 publiee(new ContenuOffre("Testeur logiciel",
                         "Écrire et exécuter les scénarios de recette d'une application de gestion.", 10,
-                        ORLEANS, 1), informatique, nadia, claire, ilYA(27)),
+                        ORLEANS, 1), jour.plusDays(20), informatique, nadia, claire, ilYA(27)),
                 publiee(new ContenuOffre(ADMINISTRATEUR_RESEAU,
                         "Surveiller le réseau de l'agence et documenter son installation.", 16, "Blois", 1),
-                        informatique, marc, claire, ilYA(26)),
+                        jour.minusDays(1), informatique, marc, claire, ilYA(26)),
                 publiee(new ContenuOffre(ANALYSTE_DONNEES,
                         "Préparer des tableaux de suivi à partir des données de vente.", 24, ORLEANS, 3),
-                        informatique, marc, claire, ilYA(25)),
+                        jour.plusDays(45), informatique, marc, claire, ilYA(25)),
                 publiee(new ContenuOffre(INTEGRATEUR_WEB,
                         "Transformer des maquettes en pages accessibles.", 8, "Bourges", 1),
-                        informatique, paul, claire, ilYA(24)),
+                        jour.plusDays(15), informatique, paul, claire, ilYA(24)),
                 publiee(new ContenuOffre(SUPPORT_TECHNIQUE,
                         "Répondre aux demandes des utilisateurs et suivre leur résolution.", 12, ORLEANS, 1),
-                        informatique, paul, claire, ilYA(22)),
+                        jour.plusDays(30), informatique, paul, claire, ilYA(22)),
                 soumise(new ContenuOffre("Développeur mobile",
                         "Ajouter des écrans à une application de prise de rendez-vous.", 20, TOURS, 2),
-                        informatique, marc, ilYA(6)),
+                        jour.plusDays(60), informatique, marc, ilYA(6)),
                 refusee(new ContenuOffre("Architecte cloud",
                         "Participer à la migration des serveurs.", 24, ORLEANS, 1),
-                        informatique, paul, claire, ilYA(9)),
+                        jour.plusDays(40), informatique, paul, claire, ilYA(9)),
                 publiee(new ContenuOffre("Assistanat comptable",
                         "Saisir les factures et préparer les rapprochements bancaires.", 8, "Blois", 1),
-                        gestion, marc, yves, ilYA(23)),
+                        jour.plusDays(30), gestion, marc, yves, ilYA(23)),
                 soumise(new ContenuOffre("Contrôle de gestion",
                         "Suivre les budgets et expliquer les écarts.", 16, TOURS, 1),
-                        gestion, nadia, ilYA(4)));
+                        jour.plusDays(50), gestion, nadia, ilYA(4)));
     }
 
     /**
@@ -225,24 +229,25 @@ public class DonneesDemonstration implements ApplicationRunner {
     }
 
     /** Une offre créée à la date donnée, puis soumise le lendemain par le même tuteur. */
-    private static Offre soumise(ContenuOffre contenu, Filiere filiere, Utilisateur tuteur, Instant creation) {
-        Offre offre = Offre.creer(contenu, filiere, tuteur, creation);
+    private static Offre soumise(ContenuOffre contenu, LocalDate dateLimite, Filiere filiere, Utilisateur tuteur,
+            Instant creation) {
+        Offre offre = Offre.creer(contenu, dateLimite, filiere, tuteur, creation);
         offre.soumettre(tuteur, creation.plus(1, ChronoUnit.DAYS));
         return offre;
     }
 
     /** Une offre soumise, puis publiée le surlendemain de sa création. */
-    private static Offre publiee(ContenuOffre contenu, Filiere filiere, Utilisateur tuteur, Utilisateur responsable,
-            Instant creation) {
-        Offre offre = soumise(contenu, filiere, tuteur, creation);
+    private static Offre publiee(ContenuOffre contenu, LocalDate dateLimite, Filiere filiere, Utilisateur tuteur,
+            Utilisateur responsable, Instant creation) {
+        Offre offre = soumise(contenu, dateLimite, filiere, tuteur, creation);
         offre.publier(responsable, creation.plus(2, ChronoUnit.DAYS));
         return offre;
     }
 
     /** Une offre soumise, puis refusée le surlendemain de sa création. */
-    private static Offre refusee(ContenuOffre contenu, Filiere filiere, Utilisateur tuteur, Utilisateur responsable,
-            Instant creation) {
-        Offre offre = soumise(contenu, filiere, tuteur, creation);
+    private static Offre refusee(ContenuOffre contenu, LocalDate dateLimite, Filiere filiere, Utilisateur tuteur,
+            Utilisateur responsable, Instant creation) {
+        Offre offre = soumise(contenu, dateLimite, filiere, tuteur, creation);
         offre.refuser("Préciser les missions confiées", responsable, creation.plus(2, ChronoUnit.DAYS));
         return offre;
     }

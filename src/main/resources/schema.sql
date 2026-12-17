@@ -31,10 +31,12 @@ CREATE TABLE offre (
     duree_semaines INTEGER NOT NULL CHECK (duree_semaines BETWEEN 1 AND 52),
     lieu VARCHAR(100) NOT NULL,
     nombre_postes INTEGER NOT NULL CHECK (nombre_postes BETWEEN 1 AND 50),
+    date_limite DATE,
     statut VARCHAR(20) NOT NULL CHECK (statut IN ('BROUILLON', 'SOUMISE', 'PUBLIEE', 'POURVUE')),
     filiere_id BIGINT NOT NULL REFERENCES filiere (id),
     entreprise_id BIGINT NOT NULL REFERENCES entreprise (id),
-    version BIGINT NOT NULL
+    version BIGINT NOT NULL,
+    CONSTRAINT offre_date_limite CHECK (statut = 'BROUILLON' OR date_limite IS NOT NULL)
 );
 
 CREATE TABLE changement_offre (

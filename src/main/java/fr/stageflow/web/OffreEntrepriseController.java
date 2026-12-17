@@ -70,7 +70,7 @@ public class OffreEntrepriseController {
         if (!estValide(formulaire, erreurs, modele)) {
             return VUE_FORMULAIRE;
         }
-        Long id = offres.creer(formulaire.contenu(), formulaire.getFiliereId(), tuteur);
+        Long id = offres.creer(formulaire.contenu(), formulaire.getDateLimite(), formulaire.getFiliereId(), tuteur);
         redirection.addAttribute("id", id);
         return confirmer("Brouillon enregistré.", redirection);
     }
@@ -96,7 +96,8 @@ public class OffreEntrepriseController {
             return VUE_FORMULAIRE;
         }
         try {
-            offres.modifier(id, version, formulaire.contenu(), formulaire.getFiliereId(), tuteur);
+            offres.modifier(id, version, formulaire.contenu(), formulaire.getDateLimite(), formulaire.getFiliereId(),
+                    tuteur);
         } catch (VersionPerimeeException perimee) {
             modele.addAttribute("perimee", true);
             return VUE_FORMULAIRE;

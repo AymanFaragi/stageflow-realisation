@@ -5,6 +5,7 @@
 <section>
   <dl>
     <th:block th:replace="~{offres/contenu :: caracteristiques(${offre})}"/>
+    <th:block th:replace="~{offres/contenu :: dateLimite(${situation.dateLimite})}"/>
   </dl>
   <th:block th:replace="~{offres/contenu :: description(${offre})}"/>
   <h2>Candidater</h2>

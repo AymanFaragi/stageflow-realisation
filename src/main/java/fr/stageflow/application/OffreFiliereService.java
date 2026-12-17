@@ -6,11 +6,13 @@ import fr.stageflow.domaine.Utilisateur;
 import fr.stageflow.persistance.OffreRepository;
 import fr.stageflow.persistance.UtilisateurRepository;
 import java.text.Collator;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -24,10 +26,18 @@ public class OffreFiliereService {
 
     private final OffreRepository offres;
     private final UtilisateurRepository utilisateurs;
+    private final Clock horloge;
 
+    /** Avec l'horloge du système. */
     public OffreFiliereService(OffreRepository offres, UtilisateurRepository utilisateurs) {
+        this(offres, utilisateurs, Clock.systemUTC());
+    }
+
+    @Autowired
+    public OffreFiliereService(OffreRepository offres, UtilisateurRepository utilisateurs, Clock horloge) {
         this.offres = offres;
         this.utilisateurs = utilisateurs;
+        this.horloge = horloge;
     }
 
     /** Les offres de la filière, sauf les brouillons : par statut, celles à décider d'abord, puis par titre. */
@@ -61,7 +71,7 @@ public class OffreFiliereService {
     @Transactional
     public void publier(Long id, UtilisateurConnecte responsable) {
         Offre offre = autoriser(offres.findVerrouilleeById(id), responsable);
-        offre.publier(auteur(responsable), Instant.now());
+        offre.publier(auteur(responsable), horloge.instant());
     }
 
     @PreAuthorize(RESPONSABLE)
