@@ -2,12 +2,14 @@ package fr.stageflow.demonstration;
 
 import static fr.stageflow.domaine.StatutOffre.POURVUE;
 
+import fr.stageflow.domaine.Candidature;
 import fr.stageflow.domaine.ContenuOffre;
 import fr.stageflow.domaine.Entreprise;
 import fr.stageflow.domaine.Filiere;
 import fr.stageflow.domaine.Offre;
 import fr.stageflow.domaine.Role;
 import fr.stageflow.domaine.Utilisateur;
+import fr.stageflow.persistance.CandidatureRepository;
 import fr.stageflow.persistance.EntrepriseRepository;
 import fr.stageflow.persistance.FiliereRepository;
 import fr.stageflow.persistance.OffreRepository;
@@ -15,7 +17,9 @@ import fr.stageflow.persistance.UtilisateurRepository;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -39,21 +43,26 @@ public class DonneesDemonstration implements ApplicationRunner {
     private static final int OCTETS_ALEATOIRES = 8;
     private static final String ORLEANS = "Orléans";
     private static final String TOURS = "Tours";
+    private static final String DEVELOPPEUR_WEB = "Développeur web";
+    private static final String ANALYSTE_DONNEES = "Analyste de données";
+    private static final String INTEGRATEUR_WEB = "Intégrateur web";
 
     private final FiliereRepository filieres;
     private final EntrepriseRepository entreprises;
     private final UtilisateurRepository utilisateurs;
     private final OffreRepository offres;
+    private final CandidatureRepository candidatures;
     private final PasswordEncoder encodeur;
     private final String motDePasseChoisi;
 
     public DonneesDemonstration(FiliereRepository filieres, EntrepriseRepository entreprises,
-            UtilisateurRepository utilisateurs, OffreRepository offres, PasswordEncoder encodeur,
-            @Value("${STAGEFLOW_DEMO_PASSWORD:}") String motDePasseChoisi) {
+            UtilisateurRepository utilisateurs, OffreRepository offres, CandidatureRepository candidatures,
+            PasswordEncoder encodeur, @Value("${STAGEFLOW_DEMO_PASSWORD:}") String motDePasseChoisi) {
         this.filieres = filieres;
         this.entreprises = entreprises;
         this.utilisateurs = utilisateurs;
         this.offres = offres;
+        this.candidatures = candidatures;
         this.encodeur = encodeur;
         this.motDePasseChoisi = motDePasseChoisi;
     }
@@ -72,7 +81,9 @@ public class DonneesDemonstration implements ApplicationRunner {
                 comptes(encodeur.encode(motDePasse), informatique, gestion, novatek, alize));
         Map<String, Utilisateur> parIdentifiant = comptes.stream()
                 .collect(Collectors.toMap(Utilisateur::getIdentifiant, Function.identity()));
-        offres.saveAll(offres(informatique, gestion, novatek, parIdentifiant));
+        Map<String, Offre> parTitre = offres.saveAll(offres(informatique, gestion, novatek, parIdentifiant)).stream()
+                .collect(Collectors.toMap(Offre::getTitre, Function.identity()));
+        candidatures.saveAll(candidatures(parIdentifiant, parTitre));
 
         afficher(comptes, choisi ? "fixé par STAGEFLOW_DEMO_PASSWORD" : motDePasse);
     }
@@ -115,7 +126,7 @@ public class DonneesDemonstration implements ApplicationRunner {
         Utilisateur claire = comptes.get("claire.fontaine");
         Utilisateur yves = comptes.get("yves.marchand");
         return List.of(
-                publiee(new ContenuOffre("Développeur web",
+                publiee(new ContenuOffre(DEVELOPPEUR_WEB,
                         "Créer les pages du site interne et corriger les anomalies signalées.", 12, TOURS, 2),
                         informatique, paul, claire, ilYA(28)),
                 publiee(new ContenuOffre("Testeur logiciel",
@@ -124,10 +135,10 @@ public class DonneesDemonstration implements ApplicationRunner {
                 publiee(new ContenuOffre("Administrateur réseau",
                         "Surveiller le réseau de l'agence et documenter son installation.", 16, "Blois", 1),
                         informatique, marc, claire, ilYA(26)),
-                publiee(new ContenuOffre("Analyste de données",
+                publiee(new ContenuOffre(ANALYSTE_DONNEES,
                         "Préparer des tableaux de suivi à partir des données de vente.", 24, ORLEANS, 3),
                         informatique, marc, claire, ilYA(25)),
-                publiee(new ContenuOffre("Intégrateur web",
+                publiee(new ContenuOffre(INTEGRATEUR_WEB,
                         "Transformer des maquettes en pages accessibles.", 8, "Bourges", 1),
                         informatique, paul, claire, ilYA(24)),
                 new Offre(new ContenuOffre("Support technique",
@@ -145,6 +156,32 @@ public class DonneesDemonstration implements ApplicationRunner {
                 soumise(new ContenuOffre("Contrôle de gestion",
                         "Suivre les budgets et expliquer les écarts.", 16, TOURS, 1),
                         gestion, nadia, ilYA(4)));
+    }
+
+    /**
+     * Les candidatures de donnees.md § 6, sauf celles à l'offre pourvue, qui attendent US-06. Elles sont toutes
+     * soumises : les actions de US-05 à US-07 les feront avancer.
+     */
+    private static List<Candidature> candidatures(Map<String, Utilisateur> comptes, Map<String, Offre> offres) {
+        Map<String, List<String>> titres = new LinkedHashMap<>();
+        titres.put("ines.caron", List.of(DEVELOPPEUR_WEB, "Testeur logiciel", "Administrateur réseau",
+                ANALYSTE_DONNEES, INTEGRATEUR_WEB));
+        titres.put("hugo.bernard", List.of(ANALYSTE_DONNEES, INTEGRATEUR_WEB));
+        titres.put("noe.lambert", List.of(DEVELOPPEUR_WEB));
+        titres.put("sacha.petit", List.of("Assistanat comptable"));
+        List<Candidature> toutes = new ArrayList<>();
+        int jours = 20;
+        for (Map.Entry<String, List<String>> choix : titres.entrySet()) {
+            List<Candidature> siennes = new ArrayList<>();
+            for (String titre : choix.getValue()) {
+                siennes.add(Candidature.envoyer(comptes.get(choix.getKey()), offres.get(titre),
+                        "Bonjour, l'offre « %s » correspond à mon projet professionnel.".formatted(titre), siennes,
+                        ilYA(jours)));
+                jours--;
+            }
+            toutes.addAll(siennes);
+        }
+        return toutes;
     }
 
     /** Une offre créée à la date donnée, puis soumise le lendemain par le même tuteur. */

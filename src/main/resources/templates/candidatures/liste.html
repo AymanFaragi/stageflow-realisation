@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{gabarit :: page('Mes candidatures', ~{::section})}">
+<body>
+<section>
+  <p th:if="${candidatures.liste.empty}">Vous n’avez encore envoyé aucune candidature.</p>
+  <th:block th:unless="${candidatures.liste.empty}">
+    <p th:with="libelle=${candidatures.actives < 2 ? 'candidature active' : 'candidatures actives'}"
+       th:text="|${candidatures.actives} ${libelle} sur ${candidatures.maximum} au plus|">Nombre</p>
+    <table>
+      <caption>Vos candidatures, les plus récentes en premier</caption>
+      <thead>
+        <tr>
+          <th scope="col">Offre</th>
+          <th scope="col">Entreprise</th>
+          <th scope="col">Statut</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="candidature : ${candidatures.liste}">
+          <td><a th:href="@{/candidatures/{id}(id=${candidature.id})}" th:text="${candidature.offre}">Offre</a></td>
+          <td th:text="${candidature.entreprise}">Entreprise</td>
+          <td th:text="#{|statut.candidature.${candidature.statut}|}">Statut</td>
+        </tr>
+      </tbody>
+    </table>
+  </th:block>
+  <p><a th:href="@{/offres}">Voir les offres de stage</a></p>
+</section>
+</body>
+</html>

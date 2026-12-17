@@ -1,5 +1,6 @@
 package fr.stageflow.web;
 
+import fr.stageflow.application.CandidatureService;
 import fr.stageflow.application.OffreService;
 import fr.stageflow.application.UtilisateurConnecte;
 import fr.stageflow.domaine.RechercheOffre;
@@ -16,9 +17,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 public class OffreController {
 
     private final OffreService offres;
+    private final CandidatureService candidatures;
 
-    public OffreController(OffreService offres) {
+    public OffreController(OffreService offres, CandidatureService candidatures) {
         this.offres = offres;
+        this.candidatures = candidatures;
     }
 
     @GetMapping
@@ -35,6 +38,8 @@ public class OffreController {
     public String consulter(@PathVariable Long id, @AuthenticationPrincipal UtilisateurConnecte utilisateur,
             Model modele) {
         modele.addAttribute("offre", offres.consulter(id, utilisateur));
+        modele.addAttribute("situation", candidatures.situer(id, utilisateur));
+        modele.addAttribute(new CandidatureForm());
         return "offres/detail";
     }
 }

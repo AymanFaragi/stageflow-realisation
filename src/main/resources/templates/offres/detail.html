@@ -7,6 +7,28 @@
     <th:block th:replace="~{offres/contenu :: caracteristiques(${offre})}"/>
   </dl>
   <th:block th:replace="~{offres/contenu :: description(${offre})}"/>
+  <h2>Candidater</h2>
+  <p th:if="${situation.candidatureId}">
+    Vous avez déjà candidaté à cette offre.
+    <a th:href="@{/candidatures/{id}(id=${situation.candidatureId})}">Voir ma candidature</a>
+  </p>
+  <p th:if="${situation.candidatureId == null and situation.empechement != null}"
+     th:text="${situation.empechement}">Empêchement</p>
+  <form method="post" class="colonne large" novalidate th:if="${situation.empechement == null}"
+        th:object="${candidatureForm}" th:action="@{/offres/{id}/candidater(id=${id})}">
+    <p class="message erreur" role="alert" th:if="${#fields.hasErrors('lettre')}">
+      La candidature n’est pas envoyée. Corrigez la lettre.
+    </p>
+    <p>Une fois envoyée, la lettre n’est plus modifiable.</p>
+    <label for="lettre">Lettre de motivation (obligatoire, 5 000 caractères au plus)</label>
+    <textarea id="lettre" name="lettre" rows="12" th:text="*{lettre}"
+           th:aria-invalid="${#fields.hasErrors('lettre')} ? 'true'"
+           th:aria-describedby="${#fields.hasErrors('lettre')} ? 'lettre-erreur'"></textarea>
+    <p class="erreur-champ" id="lettre-erreur" th:if="${#fields.hasErrors('lettre')}" th:errors="*{lettre}">Erreur</p>
+    <div class="actions">
+      <button type="submit">Envoyer ma candidature</button>
+    </div>
+  </form>
   <p><a th:href="@{/offres}">Retour aux offres</a></p>
 </section>
 </body>

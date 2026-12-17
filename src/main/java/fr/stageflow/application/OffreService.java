@@ -34,13 +34,15 @@ public class OffreService {
                 .toList();
     }
 
+    /** Une offre publiée de sa filière, ou une offre pourvue à laquelle l'étudiant a candidaté (D-13). */
     @PreAuthorize("hasRole('ETUDIANT')")
     @Transactional(readOnly = true)
     public OffreDetail consulter(Long id, UtilisateurConnecte etudiant) {
         Offre offre = offres.findById(id)
                 .orElseThrow(() -> new ObjetIntrouvableException("Offre inexistante : " + id));
-        boolean visible = offre.getStatut() == StatutOffre.PUBLIEE
-                && offre.getFiliere().getId().equals(etudiant.getFiliereId());
+        boolean ouverte = offre.getStatut() == StatutOffre.PUBLIEE
+                || (offre.getStatut() == StatutOffre.POURVUE && offres.aRecuLaCandidatureDe(id, etudiant.getId()));
+        boolean visible = ouverte && offre.getFiliere().getId().equals(etudiant.getFiliereId());
         if (!visible) {
             throw new AccessDeniedException("Offre non visible par cet étudiant");
         }

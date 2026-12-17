@@ -5,6 +5,7 @@ import fr.stageflow.application.UtilisateurConnecte;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.time.ZoneId;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -16,6 +17,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @ControllerAdvice
 public class ReglagesCommuns {
 
+    private static final String ERREUR = "erreur";
+    private static final String VERS_ACCUEIL = "redirect:/";
     private static final ZoneId PARIS = ZoneId.of("Europe/Paris");
 
     @ModelAttribute("utilisateur")
@@ -37,8 +40,16 @@ public class ReglagesCommuns {
     /** Une autre personne a gardé l'objet verrouillé trop longtemps : rien n'est enregistré (D-16). */
     @ExceptionHandler(PessimisticLockingFailureException.class)
     public String objetOccupe(RedirectAttributes redirection) {
-        redirection.addFlashAttribute("erreur",
+        redirection.addFlashAttribute(ERREUR,
                 "Une autre personne agit sur le même objet. Rien n’a été enregistré. Réessayez dans un instant.");
-        return "redirect:/";
+        return VERS_ACCUEIL;
+    }
+
+    /** La base refuse un doublon que les règles n'ont pas pu voir (I-03). Le détail est dans le journal technique. */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public String doublon(RedirectAttributes redirection) {
+        redirection.addFlashAttribute(ERREUR,
+                "Cette action a déjà été enregistrée. Rien n’a été ajouté. Vérifiez l’état actuel avant de réessayer.");
+        return VERS_ACCUEIL;
     }
 }

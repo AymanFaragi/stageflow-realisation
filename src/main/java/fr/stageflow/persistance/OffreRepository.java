@@ -31,4 +31,8 @@ public interface OffreRepository extends JpaRepository<Offre, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT o FROM Offre o WHERE o.id = :id")
     Optional<Offre> findVerrouilleeById(Long id);
+
+    /** L'étudiant a-t-il candidaté à cette offre, quel que soit le statut de sa candidature ? */
+    @Query("SELECT COUNT(c) > 0 FROM Candidature c WHERE c.offre.id = :offreId AND c.etudiant.id = :etudiantId")
+    boolean aRecuLaCandidatureDe(Long offreId, Long etudiantId);
 }
