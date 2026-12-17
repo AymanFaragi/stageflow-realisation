@@ -37,8 +37,8 @@ flowchart LR
 - **Dépôts :** interfaces Spring Data dans `persistance`, sans interface supplémentaire.
 - **Données affichées :** un service renvoie des `record` de `application`, jamais une entité. La session Hibernate
   est fermée avant l'affichage (`spring.jpa.open-in-view=false`).
-- **Tables :** créées par `src/main/resources/schema.sql`, qui contient les contraintes I-01 à I-05. Hibernate vérifie
-  que les entités y correspondent (`spring.jpa.hibernate.ddl-auto=validate`) et ne modifie rien.
+- **Tables :** créées par `src/main/resources/schema.sql`, qui contient les contraintes I-01 à I-05 et I-13.
+  Hibernate vérifie que les entités y correspondent (`spring.jpa.hibernate.ddl-auto=validate`) et ne modifie rien.
 
 ## 2. Règles de dépendance
 
@@ -76,6 +76,7 @@ Une règle a une seule couche responsable. Les autres peuvent l'aider, sans la r
 | D-28 : modification concurrente d'un brouillon | `application` | `web` renvoie la version lue |
 | D-20 : indicateurs | `domaine` (taux) | `persistance` compte ; `web` met en forme |
 | D-29 : heure de Paris | `web` | `domaine` conserve un instant |
+| C-01, D-34 à D-37 : date limite de candidature | `domaine` | `application` fournit la date du jour à l'heure de Paris et choisit 403 ou message ; la base exige une date limite hors brouillon (I-13) |
 
 Pour RG-02, l'action métier de l'entité (`soumettre`, `publier`, `accepter`…) change le statut **et** ajoute la ligne
 d'historique. Aucun autre moyen de changer un statut n'existe (AR-09).
@@ -107,7 +108,8 @@ objet d'autrui, 403 ; action impossible dans l'état actuel, message.
 - Un formulaire invalide ne passe pas avant les droits : avant de le réafficher, le contrôleur interroge le service,
   qui répond 403 ou 404 si nécessaire.
 - Un étudiant de la filière qui n'a pas candidaté à une offre pourvue reçoit 403 à la lecture (D-13), mais un message
-  s'il tente de candidater (D-26).
+  s'il tente de candidater (D-26). Il en va de même pour une offre publiée dont la date limite est passée
+  (D-36).
 
 ## 5. Saisies, erreurs et transactions
 

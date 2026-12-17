@@ -1,6 +1,7 @@
 # Projet StageFlow Lite
 
-Références : `besoin.md` (EF, RG, ENF). Les décisions `D-xx` du § 6 complètent le besoin sans le remplacer.
+Références : `besoin.md` (EF, RG, ENF). Les décisions `D-xx` du § 6 complètent le besoin sans le remplacer. Les
+changements `C-xx` du § 7 le remplacent pour ce qu'ils modifient.
 
 ## 1. Stack
 
@@ -113,3 +114,34 @@ client n'a été reçue. Une réponse contraire du client l'emporte et modifie l
 | D-31 | ENF-02 | Les tests de bout en bout font partie de `./mvnw verify`. Edge est nécessaire pour cette commande, pas pour lancer l'application. |
 | D-32 | ENF-02 | `./mvnw verify` échoue si moins de 60 % des lignes de `domaine` et `application`, pris ensemble, sont couvertes. |
 | D-33 | EF-05 | La recherche de D-21 se fait en Java, sur les offres que l'étudiant peut voir. Elle est à revoir si une filière dépasse quelques milliers d'offres. |
+| D-34 | C-01, EF-03, D-22 | La date limite de candidature n'est obligatoire qu'à la soumission, et elle ne peut alors pas être déjà passée. Un brouillon s'enregistre sans date limite ou avec une date passée. Comme le reste du contenu, elle ne change qu'en brouillon (D-02). |
+| D-35 | C-01, EF-04 | **Ajout au besoin, à confirmer par le client.** Le responsable ne peut pas publier une offre soumise dont la date limite est passée : il reçoit un message et peut la refuser avec un motif. |
+| D-36 | C-01, EF-05, EF-06 | Une offre publiée dont la date limite est passée est absente de la liste et de la recherche de l'étudiant. Il ne la lit que s'il y a candidaté, sinon 403 (comme D-13). S'il tente de candidater : message (comme D-26). |
+| D-37 | C-01, D-29 | La date limite est une date sans heure. Elle est passée quand elle précède la date du jour à l'heure de Paris : on candidate jusqu'à 23 h 59, heure de Paris, le jour de la date limite. |
+| D-38 | C-01, EF-02 | Le tuteur et le responsable voient la date limite de l'offre, sans autre mention, que la date soit passée ou non. |
+
+D-34 à D-38 viennent du changement C-01 : interprétation du binôme, validée le 2026-12-17.
+
+## 7. Changements
+
+Un changement est une demande du client postérieure à `besoin.md`. Pour ce qu'il modifie, il remplace le besoin
+d'origine ; il est réalisé par une nouvelle story.
+
+| N° | Date | Story | Texte exact de la demande |
+|---|---|---|---|
+| C-01 | 2026-12-17 | US-09 | Voir ci-dessous. |
+
+**C-01 – Date limite de candidature**, reçu le 2026-12-17 :
+
+> Chaque offre de stage porte désormais une date limite de candidature, saisie par le tuteur avec les autres
+> informations de l'offre (EF-03). Elle est obligatoire pour soumettre l'offre, et elle ne peut pas être déjà
+> passée au moment de la soumission.
+>
+> Un étudiant peut candidater jusqu'à la date limite incluse. La date limite est affichée à l'étudiant sur l'offre.
+>
+> Une fois la date limite passée, l'offre n'apparaît plus parmi les offres que l'étudiant consulte ou recherche
+> (EF-05), et toute nouvelle candidature est refusée (EF-06). Les candidatures déjà déposées continuent d'être
+> traitées normalement (EF-07 à EF-09). Le tuteur et le responsable voient toujours l'offre, avec sa date limite.
+>
+> Les offres de démonstration reçoivent une date limite. Au moins une offre publiée de démonstration a une date
+> limite déjà passée et a reçu une candidature encore active.

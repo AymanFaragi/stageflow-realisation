@@ -1,6 +1,6 @@
 # Spécification de StageFlow Lite
 
-Références : `besoin.md` (EF, RG, ENF) et `projet.md` § 6 (décisions `D-xx`).
+Références : `besoin.md` (EF, RG, ENF), `projet.md` § 6 (décisions `D-xx`) et § 7 (changements `C-xx`).
 
 ## 1. Conventions de lecture
 
@@ -297,33 +297,89 @@ En tant que responsable de filière, je veux voir les indicateurs de ma filière
 - Quand Lina, Paul ou Yves le demande
 - Alors l'accès est refusé (403)
 
+## US-09 – Respecter la date limite de candidature
+
+En tant que tuteur, je veux fixer une date limite de candidature à mon offre, afin de ne plus recevoir de
+candidatures après cette date.
+
+- **Exigences :** C-01, EF-02, EF-03, EF-04, EF-05, EF-06, RG-03 ; **décisions :** D-02, D-13, D-15, D-26, D-34 à
+  D-38
+- **Priorité :** Must
+- **Dépend de :** US-03, US-05
+
+**CA-09.1 – Soumettre une offre avec sa date limite**
+- Étant donné le 10 mars, à l'heure de Paris, et le brouillon « Développeur Java » de Novatek pour Informatique
+- Quand Paul y saisit l'une des dates limites du tableau, puis la soumet
+- Alors l'offre est soumise avec cette date limite ; une fois l'offre publiée par Claire, Lina lit cette date sur
+  l'offre
+
+| Date limite saisie |
+|---|
+| 10 mars, le jour même |
+| 9 avril |
+
+**CA-09.2 – Fermer l'offre aux nouvelles candidatures après sa date limite**
+- Étant donné le 10 mars, et « Développeur Java », publiée pour Informatique avec une date limite au 9 mars, pour
+  laquelle Lina a une candidature en étude et Hugo aucune
+- Quand la personne fait la demande indiquée
+- Alors elle reçoit la réponse indiquée, et aucune candidature n'est créée
+
+| Personne et demande | Réponse |
+|---|---|
+| Hugo consulte la liste des offres, ou cherche le mot-clé « java » | « Développeur Java » n'y figure pas |
+| Hugo demande l'offre par son adresse | 403 |
+| Hugo candidate à l'offre | Message |
+| Lina demande l'offre par son adresse | L'offre, avec sa date limite |
+| Paul retient la candidature de Lina | Elle est retenue, comme pour toute offre publiée |
+| Paul ou Claire consulte l'offre | L'offre, avec sa date limite |
+
+Le même jour, avec une date limite au 10 mars, Hugo trouve l'offre et sa candidature est soumise.
+
+**CA-09.3 – Refuser une date limite absente ou passée**
+- Étant donné le 10 mars et l'une des situations du tableau
+- Quand la personne fait l'action indiquée
+- Alors le statut et la date limite de l'offre ne changent pas, et la personne reçoit la réponse indiquée
+
+| Situation et action | Réponse |
+|---|---|
+| Paul soumet un brouillon sans date limite | Message sur la date limite |
+| Paul soumet un brouillon dont la date limite est le 9 mars | Message sur la date limite |
+| Claire publie une offre soumise dont la date limite est le 9 mars | Message |
+| Paul change la date limite d'une offre soumise, publiée ou pourvue | Message |
+
+Un brouillon s'enregistre sans date limite, ou avec une date passée (D-34) : le refus n'a lieu qu'à la soumission.
+
 ## 3. Matrice de couverture
 
 | Référence | Stories | Critères |
 |---|---|---|
 | EF-01 | US-01 | CA-01.1, CA-01.3 |
-| EF-02 | US-01 à US-08 | CA-01.3, CA-02.3, CA-03.3, CA-04.3, CA-05.3, CA-06.3, CA-07.2, CA-08.3 |
-| EF-03 | US-02 | CA-02.1, CA-02.2, CA-02.3 |
-| EF-04 | US-03 | CA-03.1, CA-03.2, CA-03.3 |
-| EF-05 | US-01 | CA-01.1, CA-01.2 |
-| EF-06 | US-04 | CA-04.1, CA-04.2 |
+| EF-02 | US-01 à US-09 | CA-01.3, CA-02.3, CA-03.3, CA-04.3, CA-05.3, CA-06.3, CA-07.2, CA-08.3, CA-09.2 |
+| EF-03 | US-02, US-09 | CA-02.1, CA-02.2, CA-02.3, CA-09.1, CA-09.3 |
+| EF-04 | US-03, US-09 | CA-03.1, CA-03.2, CA-03.3, CA-09.3 |
+| EF-05 | US-01, US-09 | CA-01.1, CA-01.2, CA-09.2 |
+| EF-06 | US-04, US-09 | CA-04.1, CA-04.2, CA-09.2 |
 | EF-07 | US-05 | CA-05.1, CA-05.2, CA-05.3 |
 | EF-08 | US-06 | CA-06.1, CA-06.2, CA-06.3 |
 | EF-09 | US-07 | CA-07.1, CA-07.2 |
 | EF-10 | US-08 | CA-08.1, CA-08.2, CA-08.3 |
 | RG-01 | US-02, US-03, US-06 | CA-02.2, CA-02.3, CA-03.1, CA-03.2, CA-03.3, CA-06.2 |
 | RG-02 | US-02 à US-07 | CA-02.2, CA-03.1, CA-03.2, CA-04.1, CA-05.1, CA-06.1, CA-06.2, CA-07.1 |
-| RG-03 | US-04 | CA-04.1, CA-04.2 |
+| RG-03 | US-04, US-09 | CA-04.1, CA-04.2, CA-09.2 |
+| C-01 | US-09 | CA-09.1, CA-09.2, CA-09.3 |
 
 ## 4. Ordre des sprints
 
-Un sprint par story, dans l'ordre US-01 à US-08.
+Un sprint par story, dans l'ordre US-01 à US-09.
 
 - **US-01** met en place le projet, la sécurité et les données fictives, et permet déjà de chercher une offre.
 - **US-02 à US-06** suivent la vie d'une offre, puis d'une candidature : chaque story crée les données dont la
   suivante a besoin.
 - **US-07 et US-08** viennent après les stories Must. « Should » signifie « à faire en dernier » : le client
   demande aussi ces deux fonctions.
+- **US-09** réalise le changement C-01, demandé après la livraison. Elle vient donc en dernier, bien que Must. La
+  spécification compte ainsi 9 stories, une de plus que les 6 à 8 prévues par la méthode : c'est la conséquence
+  du changement, acceptée par le binôme.
 
 Chaque sprint ajoute les données de démonstration dont ses critères ont besoin. US-01 est la story la plus
 chargée : si elle menace de dépasser 3 heures, l'agent le signale dans son plan d'implémentation.
@@ -331,7 +387,8 @@ chargée : si elle menace de dépasser 3 heures, l'agent le signale dans son pla
 ## 5. Parcours de bout en bout
 
 **P1 – De l'offre à sa publication (disponible après US-03)**
-1. Paul crée « Développeur Java » pour Informatique et la soumet.
+1. Paul crée « Développeur Java » pour Informatique, avec une date limite dans 30 jours (depuis US-09), et la
+   soumet.
 2. Claire la refuse avec le motif « Préciser les missions ».
 3. Paul lit le motif, corrige la description et soumet à nouveau.
 4. Claire la publie.
