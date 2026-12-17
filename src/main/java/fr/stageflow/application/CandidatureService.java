@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class CandidatureService {
 
     private static final String ETUDIANT = "hasRole('ETUDIANT')";
+    private static final String D_AUTRUI = "Candidature d'un autre étudiant";
 
     private final CandidatureRepository candidatures;
     private final OffreRepository offres;
@@ -51,7 +52,7 @@ public class CandidatureService {
         Candidature candidature = candidatures.findAvecHistoriqueById(id)
                 .orElseThrow(() -> new ObjetIntrouvableException("Candidature inexistante"));
         if (!candidature.getEtudiant().getId().equals(etudiant.getId())) {
-            throw new AccessDeniedException("Candidature d'un autre étudiant");
+            throw new AccessDeniedException(D_AUTRUI);
         }
         return new CandidatureDetail(candidature);
     }
@@ -101,7 +102,7 @@ public class CandidatureService {
     public void accepter(Long id, UtilisateurConnecte etudiant) {
         ReferencesCandidature references = trouvee(candidatures.findReferencesById(id));
         if (!references.getEtudiantId().equals(etudiant.getId())) {
-            throw new AccessDeniedException("Candidature d'un autre étudiant");
+            throw new AccessDeniedException(D_AUTRUI);
         }
         Long offreId = references.getOffreId();
         trouver(utilisateurs.findVerrouilleById(etudiant.getId()));
@@ -114,6 +115,20 @@ public class CandidatureService {
         Candidature acceptee = trouvee(Optional.ofNullable(verrouillees.get(id)));
         acceptee.accepter(candidatures.findByEtudiantId(etudiant.getId()), candidatures.findByOffreId(offreId),
                 Instant.now());
+    }
+
+    /**
+     * L'étudiant retire sa candidature soumise ou en étude (EF-09). La candidature est verrouillée dès sa lecture : si
+     * un tuteur la retient au même instant, le retrait attend, relit et est refusé (D-16).
+     */
+    @PreAuthorize(ETUDIANT)
+    @Transactional
+    public void retirer(Long id, UtilisateurConnecte etudiant) {
+        Candidature candidature = trouvee(candidatures.findVerrouilleeById(id));
+        if (!candidature.getEtudiant().getId().equals(etudiant.getId())) {
+            throw new AccessDeniedException(D_AUTRUI);
+        }
+        candidature.retirer(Instant.now());
     }
 
     /** Une offre pourvue de la filière n'est pas interdite : le domaine explique le refus (D-26). */

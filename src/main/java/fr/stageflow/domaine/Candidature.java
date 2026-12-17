@@ -167,6 +167,18 @@ public class Candidature {
                 .toList();
     }
 
+    /** L'étudiant retire sa candidature tant qu'elle n'est pas retenue (EF-09). Il en est l'auteur. */
+    public void retirer(Instant date) {
+        if (!peutEtreRetiree()) {
+            throw new RegleNonRespecteeException("Seule une candidature soumise ou en étude peut être retirée.");
+        }
+        changerStatut(StatutCandidature.RETIREE, etudiant, date, false);
+    }
+
+    public boolean peutEtreRetiree() {
+        return statut == StatutCandidature.SOUMISE || statut == StatutCandidature.EN_ETUDE;
+    }
+
     /** Seul son étudiant accepte une candidature retenue. */
     public boolean peutEtreAcceptee() {
         return statut == StatutCandidature.RETENUE;

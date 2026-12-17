@@ -165,7 +165,7 @@ public class DonneesDemonstration implements ApplicationRunner {
 
     /**
      * Les candidatures de donnees.md § 6. Elles sont envoyées, puis les tuteurs les font avancer et Noé accepte le
-     * stage de « Support technique », qui devient pourvue. Le retrait de Hugo attend US-07.
+     * stage de « Support technique », qui devient pourvue ; Hugo retire sa candidature à « Analyste de données ».
      */
     private static List<Candidature> candidatures(Map<String, Utilisateur> comptes, Map<String, Offre> offres) {
         Map<String, List<String>> titres = new LinkedHashMap<>();
@@ -190,7 +190,7 @@ public class DonneesDemonstration implements ApplicationRunner {
         return toutes;
     }
 
-    /** Les décisions des tuteurs, puis l'acceptation de Noé, par les vraies actions, après tous les envois. */
+    /** Le retrait de Hugo, les décisions des tuteurs, puis l'acceptation de Noé, par les vraies actions, après tous les envois. */
     private static void traiter(List<Candidature> toutes, Map<String, Utilisateur> comptes) {
         Utilisateur paul = comptes.get(PAUL);
         Utilisateur nadia = comptes.get(NADIA);
@@ -199,6 +199,7 @@ public class DonneesDemonstration implements ApplicationRunner {
         inesDeveloppeur.retenir(nadia, ilYA(8));
         trouver(toutes, INES, ADMINISTRATEUR_RESEAU).mettreEnEtude(comptes.get(MARC), ilYA(9));
         trouver(toutes, INES, INTEGRATEUR_WEB).mettreEnEtude(paul, ilYA(7));
+        trouver(toutes, HUGO, ANALYSTE_DONNEES).retirer(ilYA(6));
         Candidature hugoIntegrateur = trouver(toutes, HUGO, INTEGRATEUR_WEB);
         hugoIntegrateur.mettreEnEtude(paul, ilYA(7));
         hugoIntegrateur.refuser(paul, ilYA(5));

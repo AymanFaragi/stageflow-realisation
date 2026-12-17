@@ -20,6 +20,14 @@
       <button type="submit">Accepter ce stage</button>
     </form>
   </th:block>
+  <th:block th:if="${candidature.retirable}">
+    <h2>Retirer cette candidature</h2>
+    <p>Une candidature retirée ne compte plus parmi vos candidatures actives. Vous ne pourrez plus candidater à
+      cette offre.</p>
+    <form method="post" th:action="@{/candidatures/{id}/retirer(id=${candidature.id})}">
+      <button type="submit">Retirer cette candidature</button>
+    </form>
+  </th:block>
   <th:block th:replace="~{candidatures/historique :: historique(${candidature.historique})}"/>
   <p><a th:href="@{/candidatures}">Retour à mes candidatures</a></p>
 </section>
