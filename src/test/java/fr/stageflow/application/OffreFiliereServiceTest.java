@@ -16,6 +16,7 @@ import fr.stageflow.domaine.Utilisateur;
 import fr.stageflow.persistance.OffreRepository;
 import fr.stageflow.persistance.UtilisateurRepository;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
@@ -40,8 +41,9 @@ class OffreFiliereServiceTest {
     private final UtilisateurConnecte yves = responsable(21L, "Yves", filiere(2L, "Gestion"));
     private final Utilisateur paul = new Utilisateur("paul", "Paul", "Garnier", "hache", Role.TUTEUR, null,
             new Entreprise("Novatek"));
+    /** Depuis C-01, le brouillon a une date limite pour pouvoir être soumis (D-34). */
     private final Offre offre = Offre.creer(new ContenuOffre("Développeur Java", "Projet", 12, "Orléans", 2),
-            informatique, paul, Instant.now());
+            LocalDate.of(2099, 12, 31), informatique, paul, Instant.now());
 
     @BeforeEach
     void preparer() {

@@ -12,7 +12,10 @@ import fr.stageflow.persistance.EntrepriseRepository;
 import fr.stageflow.persistance.FiliereRepository;
 import fr.stageflow.persistance.OffreRepository;
 import fr.stageflow.persistance.UtilisateurRepository;
+import fr.stageflow.domaine.Calendrier;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 import org.springframework.boot.test.context.TestComponent;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -31,6 +34,7 @@ public class JeuDeDonnees {
     private final OffreRepository offres;
     private final PasswordEncoder encodeur;
     private final JdbcTemplate jdbc;
+    private final Clock horloge;
 
     private Filiere informatique;
     private Filiere gestion;
@@ -39,13 +43,14 @@ public class JeuDeDonnees {
 
     public JeuDeDonnees(FiliereRepository filieres, EntrepriseRepository entreprises,
             UtilisateurRepository utilisateurs, OffreRepository offres, PasswordEncoder encodeur,
-            JdbcTemplate jdbc) {
+            JdbcTemplate jdbc, Clock horloge) {
         this.filieres = filieres;
         this.entreprises = entreprises;
         this.utilisateurs = utilisateurs;
         this.offres = offres;
         this.encodeur = encodeur;
         this.jdbc = jdbc;
+        this.horloge = horloge;
     }
 
     /** Vide la base, puis crée deux filières, deux entreprises et des comptes de chaque rôle. */
@@ -83,18 +88,46 @@ public class JeuDeDonnees {
         return offres.save(offre(titre, "Missions variées", "Blois", statut, gestion, novatek)).getId();
     }
 
-    /** Un brouillon de Novatek pour Informatique, créé par Paul avec son historique. */
+    /** Un brouillon de Novatek pour Informatique, créé par Paul avec son historique, avec une date limite à J+30. */
     public Long brouillonDePaul(String titre) {
-        ContenuOffre contenu = new ContenuOffre(titre, "Participer à un projet", 12, "Orléans", 2);
-        return offres.save(Offre.creer(contenu, informatique, paul, Instant.now())).getId();
+        return brouillonDePaul(titre, dansTrenteJours());
     }
 
-    /** Une offre de Novatek soumise à Informatique, créée et soumise par Paul avec son historique. */
+    /** Le même brouillon, avec la date limite donnée, qui peut être vide ou passée (D-34). */
+    public Long brouillonDePaul(String titre, LocalDate dateLimite) {
+        ContenuOffre contenu = new ContenuOffre(titre, "Participer à un projet", 12, "Orléans", 2);
+        return offres.save(Offre.creer(contenu, dateLimite, informatique, paul, horloge.instant())).getId();
+    }
+
+    /** Une offre de Novatek soumise à Informatique, créée et soumise par Paul avec son historique, à J+30. */
     public Long offreSoumise(String titre) {
+        return offreSoumise(titre, dansTrenteJours());
+    }
+
+    /**
+     * La même offre soumise, avec la date limite donnée : la soumission a lieu la veille de cette date, pour qu'elle
+     * soit permise même si la date est maintenant passée.
+     */
+    public Long offreSoumise(String titre, LocalDate dateLimite) {
         Offre offre = Offre.creer(new ContenuOffre(titre, "Participer à un projet", 12, "Orléans", 2),
-                informatique, paul, Instant.now());
-        offre.soumettre(paul, Instant.now());
+                dateLimite, informatique, paul, horloge.instant());
+        Instant soumission = horloge.instant();
+        if (dateLimite.isBefore(Calendrier.jour(soumission))) {
+            soumission = dateLimite.atStartOfDay(Calendrier.FUSEAU).toInstant();
+        }
+        offre.soumettre(paul, soumission);
         return offres.save(offre).getId();
+    }
+
+    /** Une offre de Novatek pour Informatique, écrite directement dans le statut et avec la date limite donnés. */
+    public Long offreInformatique(String titre, StatutOffre statut, LocalDate dateLimite) {
+        return offres.save(new Offre(new ContenuOffre(titre, "Participer à un projet Java", 12, "Orléans", 1),
+                dateLimite, informatique, novatek, statut)).getId();
+    }
+
+    /** J+30, J étant le jour de l'horloge de l'application, à l'heure de Paris. */
+    public LocalDate dansTrenteJours() {
+        return Calendrier.jour(horloge.instant()).plusDays(30);
     }
 
     /**

@@ -21,12 +21,12 @@ abstract class SocleEntreprise extends SocleIntegration {
     @Autowired
     protected JdbcTemplate jdbc;
 
-    /** La saisie du premier cas de CA-02.1. */
+    /** La saisie du premier cas de CA-02.1, avec une date limite à J+30 depuis C-01. */
     protected MultiValueMap<String, String> saisie() {
         MultiValueMap<String, String> champs = new LinkedMultiValueMap<>();
         champs.setAll(Map.of("titre", "Développeur Java", "description", "Participer à un projet",
                 "filiereId", donnees.idInformatique().toString(), "dureeSemaines", "12", "lieu", "Orléans",
-                "nombrePostes", "2"));
+                "nombrePostes", "2", "dateLimite", donnees.dansTrenteJours().toString()));
         return champs;
     }
 

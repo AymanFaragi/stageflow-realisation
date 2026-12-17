@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import fr.stageflow.JeuDeDonnees;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,8 @@ class OffreTest {
     private static final Instant CREATION = Instant.parse("2026-12-01T09:00:00Z");
     private static final Instant SOUMISSION = Instant.parse("2026-12-02T10:30:00Z");
     private static final Instant DECISION = Instant.parse("2026-12-03T14:00:00Z");
+    /** Depuis C-01, un brouillon ne se soumet qu'avec une date limite (D-34). */
+    private static final LocalDate DATE_LIMITE = LocalDate.of(2099, 12, 31);
     private static final ContenuOffre CONTENU =
             new ContenuOffre("Développeur Java", "Participer à un projet", 12, "Orléans", 2);
     private static final ContenuOffre AUTRE_CONTENU = new ContenuOffre("Autre", "Autre", 16, "Tours", 3);
@@ -59,7 +62,7 @@ class OffreTest {
     @Test
     @DisplayName("CA-02.2 – T-02.3 : la soumission change le statut et l'historise")
     void soumetUnBrouillon() {
-        Offre offre = Offre.creer(CONTENU, informatique, paul, CREATION);
+        Offre offre = Offre.creer(CONTENU, DATE_LIMITE, informatique, paul, CREATION);
 
         offre.soumettre(nadia, SOUMISSION);
 
@@ -168,7 +171,7 @@ class OffreTest {
     }
 
     private Offre soumise() {
-        Offre offre = Offre.creer(CONTENU, informatique, paul, CREATION);
+        Offre offre = Offre.creer(CONTENU, DATE_LIMITE, informatique, paul, CREATION);
         offre.soumettre(paul, SOUMISSION);
         return offre;
     }

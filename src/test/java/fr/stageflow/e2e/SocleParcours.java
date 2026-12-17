@@ -8,6 +8,9 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
 import com.microsoft.playwright.options.AriaRole;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -31,6 +34,8 @@ abstract class SocleParcours {
     protected static final String TITRE = "Développeur Java";
     private static final String MOTIF = "Préciser les missions";
     private static final int TABULATIONS_MAX = 60;
+    /** P1, étape 1 : une date limite dans 30 jours, à l'heure de Paris (C-01). */
+    private static final LocalDate DATE_LIMITE = LocalDate.now(ZoneId.of("Europe/Paris")).plusDays(30);
 
     @LocalServerPort
     private int port;
@@ -48,8 +53,10 @@ abstract class SocleParcours {
         // L'Edge installé suffit : aucun navigateur n'est téléchargé.
         playwright = Playwright.create(new Playwright.CreateOptions()
                 .setEnv(Map.of("PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD", "1")));
-        Browser edge = playwright.chromium().launch(new BrowserType.LaunchOptions().setChannel("msedge"));
-        page = edge.newPage(new Browser.NewPageOptions().setBaseURL("http://localhost:" + port));
+        Browser edge = playwright.chromium().launch(new BrowserType.LaunchOptions().setChannel("msedge")
+                .setArgs(List.of("--lang=fr-FR")));
+        // Le champ date suit la langue d'Edge : en français, il se saisit jour, mois, puis année.
+        page = edge.newPage(new Browser.NewPageOptions().setBaseURL("http://localhost:" + port).setLocale("fr-FR"));
     }
 
     @AfterEach
@@ -67,6 +74,7 @@ abstract class SocleParcours {
         remplir("Durée en semaines", "12");
         remplir("Lieu", "Orléans");
         remplir("Nombre de postes", "1");
+        saisirDate("Date limite de candidature", DATE_LIMITE);
         activer(bouton("Enregistrer le brouillon"));
         activer(bouton("Soumettre au responsable"));
         verifierLaConfirmation("Offre soumise");
@@ -114,6 +122,7 @@ abstract class SocleParcours {
         assertThat(page.locator("tbody tr")).hasCount(1);
         activer(lien(TITRE));
         assertThat(page.getByText("Développer et tester les services d'une application")).isVisible();
+        assertThat(page.getByText(affichee(DATE_LIMITE))).isVisible();
     }
 
     protected void connecter(String identifiant) {
@@ -147,6 +156,18 @@ abstract class SocleParcours {
         page.keyboard().press("Control+A");
         page.keyboard().type(texte);
         assertThat(champ).hasValue(texte);
+    }
+
+    /** Tape la date chiffre à chiffre, jour, mois puis année, comme au clavier. */
+    protected void saisirDate(String libelle, LocalDate date) {
+        Locator champ = page.getByLabel(libelle);
+        atteindre(champ);
+        page.keyboard().type(affichee(date).replace("/", ""));
+        assertThat(champ).hasValue(date.toString());
+    }
+
+    protected static String affichee(LocalDate date) {
+        return "%02d/%02d/%d".formatted(date.getDayOfMonth(), date.getMonthValue(), date.getYear());
     }
 
     protected void choisir(String libelle, String option) {

@@ -76,7 +76,7 @@ Une règle a une seule couche responsable. Les autres peuvent l'aider, sans la r
 | D-28 : modification concurrente d'un brouillon | `application` | `web` renvoie la version lue |
 | D-20 : indicateurs | `domaine` (taux) | `persistance` compte ; `web` met en forme |
 | D-29 : heure de Paris | `web` | `domaine` conserve un instant |
-| C-01, D-34 à D-37 : date limite de candidature | `domaine` | `application` fournit la date du jour à l'heure de Paris et choisit 403 ou message ; la base exige une date limite hors brouillon (I-13) |
+| C-01, D-34 à D-37 : date limite de candidature | `domaine` | `application` fournit l'instant de l'action, lu dans une horloge, et choisit 403 ou message ; `domaine` en déduit la date du jour à l'heure de Paris ; la base exige une date limite hors brouillon (I-13) |
 
 Pour RG-02, l'action métier de l'entité (`soumettre`, `publier`, `accepter`…) change le statut **et** ajoute la ligne
 d'historique. Aucun autre moyen de changer un statut n'existe (AR-09).
