@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Historique d'une candidature, partagé par les pages de l'étudiant et du tuteur. -->
+<th:block th:fragment="historique(lignes)">
+  <h2>Historique</h2>
+  <div class="defilement">
+    <table>
+      <caption>Changements de statut, à l’heure de Paris</caption>
+      <thead>
+        <tr>
+          <th scope="col">Date et heure</th>
+          <th scope="col">Auteur</th>
+          <th scope="col">Ancien statut</th>
+          <th scope="col">Nouveau statut</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="ligne : ${lignes}">
+          <td th:text="${#temporals.format(ligne.dateHeure.atZone(fuseau), 'dd/MM/yyyy HH:mm')}">Date</td>
+          <td th:text="${ligne.auteur}">Auteur</td>
+          <td th:text="${ligne.ancienStatut == null} ? 'aucun' : #{|statut.candidature.${ligne.ancienStatut}|}">Ancien</td>
+          <td th:text="#{|statut.candidature.${ligne.nouveauStatut}|}">Nouveau</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</th:block>
+</body>
+</html>

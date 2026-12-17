@@ -13,28 +13,7 @@
   </dl>
   <h2>Lettre de motivation</h2>
   <p class="texte-saisi" th:text="${candidature.lettre}">Lettre</p>
-  <h2>Historique</h2>
-  <div class="defilement">
-    <table>
-      <caption>Changements de statut, à l’heure de Paris</caption>
-      <thead>
-        <tr>
-          <th scope="col">Date et heure</th>
-          <th scope="col">Auteur</th>
-          <th scope="col">Ancien statut</th>
-          <th scope="col">Nouveau statut</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr th:each="ligne : ${candidature.historique}">
-          <td th:text="${#temporals.format(ligne.dateHeure.atZone(fuseau), 'dd/MM/yyyy HH:mm')}">Date</td>
-          <td th:text="${ligne.auteur}">Auteur</td>
-          <td th:text="${ligne.ancienStatut == null} ? 'aucun' : #{|statut.candidature.${ligne.ancienStatut}|}">Ancien</td>
-          <td th:text="#{|statut.candidature.${ligne.nouveauStatut}|}">Nouveau</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+  <th:block th:replace="~{candidatures/historique :: historique(${candidature.historique})}"/>
   <p><a th:href="@{/candidatures}">Retour à mes candidatures</a></p>
 </section>
 </body>

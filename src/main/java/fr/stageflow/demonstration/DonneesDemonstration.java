@@ -46,6 +46,12 @@ public class DonneesDemonstration implements ApplicationRunner {
     private static final String DEVELOPPEUR_WEB = "Développeur web";
     private static final String ANALYSTE_DONNEES = "Analyste de données";
     private static final String INTEGRATEUR_WEB = "Intégrateur web";
+    private static final String ADMINISTRATEUR_RESEAU = "Administrateur réseau";
+    private static final String INES = "ines.caron";
+    private static final String HUGO = "hugo.bernard";
+    private static final String PAUL = "paul.garnier";
+    private static final String NADIA = "nadia.leroux";
+    private static final String MARC = "marc.dubreuil";
 
     private final FiliereRepository filieres;
     private final EntrepriseRepository entreprises;
@@ -106,13 +112,13 @@ public class DonneesDemonstration implements ApplicationRunner {
             Entreprise novatek, Entreprise alize) {
         return List.of(
                 new Utilisateur("lina.morel", "Lina", "Morel", hache, Role.ETUDIANT, informatique, null),
-                new Utilisateur("hugo.bernard", "Hugo", "Bernard", hache, Role.ETUDIANT, informatique, null),
-                new Utilisateur("ines.caron", "Inès", "Caron", hache, Role.ETUDIANT, informatique, null),
+                new Utilisateur(HUGO, "Hugo", "Bernard", hache, Role.ETUDIANT, informatique, null),
+                new Utilisateur(INES, "Inès", "Caron", hache, Role.ETUDIANT, informatique, null),
                 new Utilisateur("noe.lambert", "Noé", "Lambert", hache, Role.ETUDIANT, informatique, null),
                 new Utilisateur("sacha.petit", "Sacha", "Petit", hache, Role.ETUDIANT, gestion, null),
-                new Utilisateur("paul.garnier", "Paul", "Garnier", hache, Role.TUTEUR, null, novatek),
-                new Utilisateur("nadia.leroux", "Nadia", "Leroux", hache, Role.TUTEUR, null, novatek),
-                new Utilisateur("marc.dubreuil", "Marc", "Dubreuil", hache, Role.TUTEUR, null, alize),
+                new Utilisateur(PAUL, "Paul", "Garnier", hache, Role.TUTEUR, null, novatek),
+                new Utilisateur(NADIA, "Nadia", "Leroux", hache, Role.TUTEUR, null, novatek),
+                new Utilisateur(MARC, "Marc", "Dubreuil", hache, Role.TUTEUR, null, alize),
                 new Utilisateur("claire.fontaine", "Claire", "Fontaine", hache, Role.RESPONSABLE, informatique,
                         null),
                 new Utilisateur("yves.marchand", "Yves", "Marchand", hache, Role.RESPONSABLE, gestion, null));
@@ -120,9 +126,9 @@ public class DonneesDemonstration implements ApplicationRunner {
 
     private static List<Offre> offres(Filiere informatique, Filiere gestion, Entreprise novatek,
             Map<String, Utilisateur> comptes) {
-        Utilisateur paul = comptes.get("paul.garnier");
-        Utilisateur nadia = comptes.get("nadia.leroux");
-        Utilisateur marc = comptes.get("marc.dubreuil");
+        Utilisateur paul = comptes.get(PAUL);
+        Utilisateur nadia = comptes.get(NADIA);
+        Utilisateur marc = comptes.get(MARC);
         Utilisateur claire = comptes.get("claire.fontaine");
         Utilisateur yves = comptes.get("yves.marchand");
         return List.of(
@@ -132,7 +138,7 @@ public class DonneesDemonstration implements ApplicationRunner {
                 publiee(new ContenuOffre("Testeur logiciel",
                         "Écrire et exécuter les scénarios de recette d'une application de gestion.", 10,
                         ORLEANS, 1), informatique, nadia, claire, ilYA(27)),
-                publiee(new ContenuOffre("Administrateur réseau",
+                publiee(new ContenuOffre(ADMINISTRATEUR_RESEAU,
                         "Surveiller le réseau de l'agence et documenter son installation.", 16, "Blois", 1),
                         informatique, marc, claire, ilYA(26)),
                 publiee(new ContenuOffre(ANALYSTE_DONNEES,
@@ -159,14 +165,14 @@ public class DonneesDemonstration implements ApplicationRunner {
     }
 
     /**
-     * Les candidatures de donnees.md § 6, sauf celles à l'offre pourvue, qui attendent US-06. Elles sont toutes
-     * soumises : les actions de US-05 à US-07 les feront avancer.
+     * Les candidatures de donnees.md § 6, sauf celles à l'offre pourvue, qui attendent US-06. Elles sont envoyées,
+     * puis les tuteurs en font avancer quatre. Le retrait et l'acceptation attendent US-06 et US-07.
      */
     private static List<Candidature> candidatures(Map<String, Utilisateur> comptes, Map<String, Offre> offres) {
         Map<String, List<String>> titres = new LinkedHashMap<>();
-        titres.put("ines.caron", List.of(DEVELOPPEUR_WEB, "Testeur logiciel", "Administrateur réseau",
+        titres.put(INES, List.of(DEVELOPPEUR_WEB, "Testeur logiciel", ADMINISTRATEUR_RESEAU,
                 ANALYSTE_DONNEES, INTEGRATEUR_WEB));
-        titres.put("hugo.bernard", List.of(ANALYSTE_DONNEES, INTEGRATEUR_WEB));
+        titres.put(HUGO, List.of(ANALYSTE_DONNEES, INTEGRATEUR_WEB));
         titres.put("noe.lambert", List.of(DEVELOPPEUR_WEB));
         titres.put("sacha.petit", List.of("Assistanat comptable"));
         List<Candidature> toutes = new ArrayList<>();
@@ -181,7 +187,29 @@ public class DonneesDemonstration implements ApplicationRunner {
             }
             toutes.addAll(siennes);
         }
+        traiter(toutes, comptes);
         return toutes;
+    }
+
+    /** Les décisions des tuteurs, par les vraies actions, après tous les envois. */
+    private static void traiter(List<Candidature> toutes, Map<String, Utilisateur> comptes) {
+        Utilisateur paul = comptes.get(PAUL);
+        Utilisateur nadia = comptes.get(NADIA);
+        Candidature inesDeveloppeur = trouver(toutes, INES, DEVELOPPEUR_WEB);
+        inesDeveloppeur.mettreEnEtude(nadia, ilYA(10));
+        inesDeveloppeur.retenir(nadia, ilYA(8));
+        trouver(toutes, INES, ADMINISTRATEUR_RESEAU).mettreEnEtude(comptes.get(MARC), ilYA(9));
+        trouver(toutes, INES, INTEGRATEUR_WEB).mettreEnEtude(paul, ilYA(7));
+        Candidature hugoIntegrateur = trouver(toutes, HUGO, INTEGRATEUR_WEB);
+        hugoIntegrateur.mettreEnEtude(paul, ilYA(7));
+        hugoIntegrateur.refuser(paul, ilYA(5));
+    }
+
+    private static Candidature trouver(List<Candidature> toutes, String identifiant, String titre) {
+        return toutes.stream()
+                .filter(candidature -> candidature.getEtudiant().getIdentifiant().equals(identifiant)
+                        && candidature.getOffre().getTitre().equals(titre))
+                .findFirst().orElseThrow();
     }
 
     /** Une offre créée à la date donnée, puis soumise le lendemain par le même tuteur. */

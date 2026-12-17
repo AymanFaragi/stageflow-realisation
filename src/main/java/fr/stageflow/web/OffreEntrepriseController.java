@@ -1,5 +1,6 @@
 package fr.stageflow.web;
 
+import fr.stageflow.application.CandidatureEntrepriseService;
 import fr.stageflow.application.FiliereChoix;
 import fr.stageflow.application.OffreAModifier;
 import fr.stageflow.application.OffreEntrepriseService;
@@ -35,9 +36,11 @@ public class OffreEntrepriseController {
     private static final String CHAMP_FILIERE = "filiereId";
 
     private final OffreEntrepriseService offres;
+    private final CandidatureEntrepriseService candidatures;
 
-    public OffreEntrepriseController(OffreEntrepriseService offres) {
+    public OffreEntrepriseController(OffreEntrepriseService offres, CandidatureEntrepriseService candidatures) {
         this.offres = offres;
+        this.candidatures = candidatures;
     }
 
     @GetMapping
@@ -50,6 +53,7 @@ public class OffreEntrepriseController {
     public String consulter(@PathVariable Long id, @AuthenticationPrincipal UtilisateurConnecte tuteur,
             Model modele) {
         modele.addAttribute("offre", offres.consulter(id, tuteur));
+        modele.addAttribute("candidatures", candidatures.lister(id, tuteur));
         return "entreprise/detail";
     }
 

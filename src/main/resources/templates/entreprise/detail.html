@@ -26,6 +26,28 @@
       </form>
     </div>
   </th:block>
+  <h2>Candidatures reçues</h2>
+  <p th:if="${candidatures.empty}">Aucune candidature reçue pour cette offre.</p>
+  <div class="defilement" th:unless="${candidatures.empty}">
+    <table>
+      <caption>Candidatures reçues, les plus anciennes en premier ; envoi à l’heure de Paris</caption>
+      <thead>
+        <tr>
+          <th scope="col">Étudiant</th>
+          <th scope="col">Envoi</th>
+          <th scope="col">Statut</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="candidature : ${candidatures}">
+          <td><a th:href="@{/entreprise/candidatures/{id}(id=${candidature.id})}"
+                 th:text="${candidature.etudiant}">Étudiant</a></td>
+          <td th:text="${#temporals.format(candidature.envoi.atZone(fuseau), 'dd/MM/yyyy HH:mm')}">Date</td>
+          <td th:text="#{|statut.candidature.${candidature.statut}|}">Statut</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
   <th:block th:replace="~{offres/historique :: historique(${offre.historique})}"/>
   <p><a th:href="@{/entreprise/offres}">Retour aux offres de mon entreprise</a></p>
 </section>

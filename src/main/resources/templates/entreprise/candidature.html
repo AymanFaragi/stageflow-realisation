@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{gabarit :: page(|Candidature de ${candidature.etudiant}|, ~{::section})}">
+<body>
+<section>
+  <p class="message" role="status" th:if="${confirmation}" th:text="${confirmation}">Confirmation</p>
+  <p class="message erreur" role="alert" th:if="${erreur}" th:text="${erreur}">Erreur</p>
+  <dl>
+    <dt>Étudiant</dt>
+    <dd th:text="${candidature.etudiant}">Étudiant</dd>
+    <dt>Offre</dt>
+    <dd><a th:href="@{/entreprise/offres/{id}(id=${candidature.offreId})}" th:text="${candidature.offre}">Offre</a></dd>
+    <dt>Statut</dt>
+    <dd th:text="#{|statut.candidature.${candidature.statut}|}">Statut</dd>
+  </dl>
+  <h2>Lettre de motivation</h2>
+  <p class="texte-saisi" th:text="${candidature.lettre}">Lettre</p>
+  <div class="actions" th:if="${candidature.etudiable}">
+    <form method="post" th:action="@{/entreprise/candidatures/{id}/etudier(id=${candidature.id})}">
+      <button type="submit">Mettre en étude</button>
+    </form>
+  </div>
+  <div class="actions" th:if="${candidature.decidable}">
+    <form method="post" th:action="@{/entreprise/candidatures/{id}/retenir(id=${candidature.id})}">
+      <button type="submit">Retenir</button>
+    </form>
+    <form method="post" th:action="@{/entreprise/candidatures/{id}/refuser(id=${candidature.id})}">
+      <button type="submit">Refuser</button>
+    </form>
+  </div>
+  <th:block th:replace="~{candidatures/historique :: historique(${candidature.historique})}"/>
+  <p><a th:href="@{/entreprise/offres/{id}(id=${candidature.offreId})}">Retour à l’offre</a></p>
+</section>
+</body>
+</html>

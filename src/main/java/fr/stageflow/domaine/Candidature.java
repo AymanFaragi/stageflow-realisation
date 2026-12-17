@@ -92,6 +92,39 @@ public class Candidature {
         return offre.getId().equals(autreOffre.getId());
     }
 
+    /** Le tuteur commence l'étude d'une candidature soumise (EF-07). */
+    public void mettreEnEtude(Utilisateur tuteur, Instant date) {
+        if (!peutEtreMiseEnEtude()) {
+            throw new RegleNonRespecteeException("Seule une candidature soumise peut être mise en étude.");
+        }
+        changerStatut(StatutCandidature.EN_ETUDE, tuteur, date);
+    }
+
+    /** Le nombre de postes ne limite pas les candidatures retenues (D-09). */
+    public void retenir(Utilisateur tuteur, Instant date) {
+        decider(StatutCandidature.RETENUE, "retenue", tuteur, date);
+    }
+
+    public void refuser(Utilisateur tuteur, Instant date) {
+        decider(StatutCandidature.REFUSEE, "refusée", tuteur, date);
+    }
+
+    public boolean peutEtreMiseEnEtude() {
+        return statut == StatutCandidature.SOUMISE;
+    }
+
+    /** Un tuteur ne retient ou ne refuse qu'une candidature en étude (D-10). */
+    public boolean peutEtreDecidee() {
+        return statut == StatutCandidature.EN_ETUDE;
+    }
+
+    private void decider(StatutCandidature decision, String libelle, Utilisateur tuteur, Instant date) {
+        if (!peutEtreDecidee()) {
+            throw new RegleNonRespecteeException("Seule une candidature en étude peut être " + libelle + ".");
+        }
+        changerStatut(decision, tuteur, date);
+    }
+
     /** Seul moyen de changer le statut : la ligne d'historique est toujours écrite avec lui (RG-02). */
     private void changerStatut(StatutCandidature nouveau, Utilisateur auteur, Instant date) {
         historique.add(new ChangementCandidature(this, auteur, date, statut, nouveau));
