@@ -33,6 +33,14 @@ public interface CandidatureRepository extends JpaRepository<Candidature, Long> 
 
     List<Candidature> findByOffreId(Long offreId);
 
+    /** Les candidatures de tout statut aux offres de la filière (D-20). */
+    long countByOffreFiliereId(Long filiereId);
+
+    /** Les étudiants de la filière qui ont une candidature acceptée. */
+    @Query("SELECT COUNT(DISTINCT c.etudiant.id) FROM Candidature c WHERE c.etudiant.filiere.id = :filiereId"
+            + " AND c.statut = fr.stageflow.domaine.StatutCandidature.ACCEPTEE")
+    long compterEtudiantsPlaces(Long filiereId);
+
     @Query("SELECT c.offre.id AS offreId, c.etudiant.id AS etudiantId FROM Candidature c WHERE c.id = :id")
     Optional<ReferencesCandidature> findReferencesById(Long id);
 

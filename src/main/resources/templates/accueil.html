@@ -5,7 +5,10 @@
 <section>
   <p class="message erreur" role="alert" th:if="${erreur}" th:text="${erreur}">Erreur</p>
   <p th:if="${utilisateur.role.name() == 'TUTEUR'}"><a th:href="@{/entreprise/offres}">Offres de mon entreprise</a></p>
-  <p th:if="${utilisateur.role.name() == 'RESPONSABLE'}"><a th:href="@{/filiere/offres}">Offres de ma filière</a></p>
+  <th:block th:if="${utilisateur.role.name() == 'RESPONSABLE'}">
+    <p><a th:href="@{/filiere/offres}">Offres de ma filière</a></p>
+    <p><a th:href="@{/filieres/{id}/tableau-de-bord(id=${utilisateur.filiereId})}">Tableau de bord de ma filière</a></p>
+  </th:block>
 </section>
 </body>
 </html>

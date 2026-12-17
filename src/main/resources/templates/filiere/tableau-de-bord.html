@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{gabarit :: page(|Tableau de bord – ${tableau.filiere}|, ~{::section})}">
+<body>
+<section>
+  <table>
+    <caption>Indicateurs de la filière, toutes périodes confondues</caption>
+    <tbody>
+      <tr>
+        <th scope="row">Offres en brouillon</th>
+        <td th:text="${tableau.brouillons}">0</td>
+      </tr>
+      <tr>
+        <th scope="row">Offres soumises</th>
+        <td th:text="${tableau.soumises}">0</td>
+      </tr>
+      <tr>
+        <th scope="row">Offres publiées</th>
+        <td th:text="${tableau.publiees}">0</td>
+      </tr>
+      <tr>
+        <th scope="row">Offres pourvues</th>
+        <td th:text="${tableau.pourvues}">0</td>
+      </tr>
+      <tr>
+        <th scope="row">Candidatures</th>
+        <td th:text="${tableau.candidatures}">0</td>
+      </tr>
+      <tr>
+        <th scope="row">Taux de placement</th>
+        <td><span th:text="${taux}">–</span> (<th:block th:text="${placement}">0 sur 0</th:block>)</td>
+      </tr>
+    </tbody>
+  </table>
+  <p><a th:href="@{/}">Retour à l’accueil</a></p>
+</section>
+</body>
+</html>

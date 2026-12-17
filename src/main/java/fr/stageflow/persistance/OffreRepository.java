@@ -36,6 +36,11 @@ public interface OffreRepository extends JpaRepository<Offre, Long> {
     @Query("SELECT COUNT(c) > 0 FROM Candidature c WHERE c.offre.id = :offreId AND c.etudiant.id = :etudiantId")
     boolean aRecuLaCandidatureDe(Long offreId, Long etudiantId);
 
+    /** Le nombre d'offres de la filière pour chaque statut présent ; un statut absent n'a aucune offre. */
+    @Query("SELECT o.statut AS statut, COUNT(o) AS nombre FROM Offre o WHERE o.filiere.id = :filiereId"
+            + " GROUP BY o.statut")
+    List<NombreParStatut> compterParStatut(Long filiereId);
+
     /** Les postes attribués : le nombre de candidatures acceptées de l'offre. */
     @Query("SELECT COUNT(c) FROM Candidature c WHERE c.offre.id = :offreId"
             + " AND c.statut = fr.stageflow.domaine.StatutCandidature.ACCEPTEE")
