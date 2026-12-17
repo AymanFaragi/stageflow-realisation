@@ -136,7 +136,8 @@ class DonneesDemonstrationIT {
     }
 
     @Test
-    @DisplayName("CA-04.1, CA-05.1, CA-06.1 – T-04.18, T-06.15 : les candidatures, hors O6, ont leur historique")
+    @DisplayName("CA-04.1, CA-05.1, CA-06.1, CA-07.1 – T-04.18, T-06.15, T-07.9 : les candidatures, hors O6, ont "
+            + "leur historique")
     void creeLesCandidatures() {
         assertThat(lignes("""
                 SELECT u.identifiant || '|' || o.titre || '|' || c.statut || '|' || a.identifiant || '|'
@@ -156,7 +157,8 @@ class DonneesDemonstrationIT {
                 "ines.caron|Analyste de données|SOUMISE|ines.caron|aucun|SOUMISE",
                 "ines.caron|Intégrateur web|EN_ETUDE|ines.caron|aucun|SOUMISE",
                 "ines.caron|Intégrateur web|EN_ETUDE|paul.garnier|SOUMISE|EN_ETUDE",
-                "hugo.bernard|Analyste de données|SOUMISE|hugo.bernard|aucun|SOUMISE",
+                "hugo.bernard|Analyste de données|RETIREE|hugo.bernard|aucun|SOUMISE",
+                "hugo.bernard|Analyste de données|RETIREE|hugo.bernard|SOUMISE|RETIREE",
                 "hugo.bernard|Intégrateur web|REFUSEE|hugo.bernard|aucun|SOUMISE",
                 "hugo.bernard|Intégrateur web|REFUSEE|paul.garnier|SOUMISE|EN_ETUDE",
                 "hugo.bernard|Intégrateur web|REFUSEE|paul.garnier|EN_ETUDE|REFUSEE",
@@ -167,8 +169,8 @@ class DonneesDemonstrationIT {
     }
 
     @Test
-    @DisplayName("CA-05.1, CA-06.1 – T-05.14, T-06.15 : le dernier changement de chaque candidature est celui de "
-            + "donnees.md § 6")
+    @DisplayName("CA-05.1, CA-06.1, CA-07.1 – T-05.14, T-06.15, T-07.9 : le dernier changement de chaque candidature "
+            + "est celui de donnees.md § 6")
     void faitAvancerLesCandidatures() {
         assertThat(lignes("""
                 SELECT u.identifiant || '|' || o.titre || '|' || c.statut || '|' || a.identifiant
@@ -182,7 +184,7 @@ class DonneesDemonstrationIT {
                 "ines.caron|Administrateur réseau|EN_ETUDE|marc.dubreuil",
                 "ines.caron|Analyste de données|SOUMISE|ines.caron",
                 "ines.caron|Intégrateur web|EN_ETUDE|paul.garnier",
-                "hugo.bernard|Analyste de données|SOUMISE|hugo.bernard",
+                "hugo.bernard|Analyste de données|RETIREE|hugo.bernard",
                 "hugo.bernard|Intégrateur web|REFUSEE|paul.garnier",
                 "hugo.bernard|Support technique|REFUSEE|noe.lambert",
                 "noe.lambert|Développeur web|RETIREE|noe.lambert",
@@ -215,6 +217,18 @@ class DonneesDemonstrationIT {
                    OR (o.statut = 'POURVUE' AND EXISTS (SELECT 1 FROM candidature c WHERE c.offre_id = o.id
                                                    AND c.statut IN ('SOUMISE', 'EN_ETUDE', 'RETENUE')))"""))
                 .as("I-09").isEmpty();
+    }
+
+    @Test
+    @DisplayName("CA-07.1 – T-07.9 : Hugo a retiré lui-même sa candidature à O4, sans mention automatique")
+    void retireLaCandidatureDeHugo() {
+        assertThat(lignes("""
+                SELECT a.identifiant || '|' || h.ancien_statut || '|' || h.nouveau_statut || '|' || h.automatique
+                FROM changement_candidature h JOIN candidature c ON c.id = h.candidature_id
+                     JOIN utilisateur u ON u.id = c.etudiant_id JOIN offre o ON o.id = c.offre_id
+                     JOIN utilisateur a ON a.id = h.auteur_id
+                WHERE u.identifiant = 'hugo.bernard' AND o.titre = 'Analyste de données'
+                      AND h.nouveau_statut = 'RETIREE'""")).containsExactly("hugo.bernard|SOUMISE|RETIREE|FALSE");
     }
 
     private List<String> lignes(String sql) {
