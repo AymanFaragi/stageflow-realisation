@@ -101,6 +101,60 @@ class ContraintesIT extends SocleIntegration {
         refuse(() -> insererChangement("claire.fontaine", "SOUMISE", "BROUILLON", "m".repeat(1001)));
     }
 
+    @Test
+    @DisplayName("I-03 – T-04.18 : un étudiant a une seule candidature par offre")
+    void refuseUneSecondeCandidature() {
+        insererOffre("t", "d", "l", 1, 1);
+        insererCandidature("lina.morel", "Lettre", "RETIREE");
+
+        refuse(() -> insererCandidature("lina.morel", "Autre lettre", "SOUMISE"));
+        assertThatCode(() -> insererCandidature("hugo.bernard", "Lettre", "SOUMISE")).doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("I-04 – T-04.18 : lettre de 5 000 caractères au plus, lettre et statut obligatoires")
+    void verifieLaCandidature() {
+        insererOffre("t", "d", "l", 1, 1);
+
+        refuse(() -> insererCandidature("lina.morel", "l".repeat(5001), "SOUMISE"));
+        refuse(() -> insererCandidature("lina.morel", null, "SOUMISE"));
+        refuse(() -> insererCandidature("lina.morel", "Lettre", null));
+        refuse(() -> insererCandidature("lina.morel", "Lettre", "INCONNU"));
+        refuse(() -> insererCandidature("inconnu", "Lettre", "SOUMISE"));
+        assertThatCode(() -> insererCandidature("lina.morel", "l".repeat(5000), "SOUMISE"))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("RG-02 – T-04.18 : l'historique d'une candidature commence par « soumise » et change de statut")
+    void verifieLHistoriqueDUneCandidature() {
+        insererOffre("t", "d", "l", 1, 1);
+        insererCandidature("lina.morel", "Lettre", "SOUMISE");
+
+        assertThatCode(() -> insererChangementDeCandidature("lina.morel", null, "SOUMISE"))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> insererChangementDeCandidature("paul.garnier", "SOUMISE", "EN_ETUDE"))
+                .doesNotThrowAnyException();
+        refuse(() -> insererChangementDeCandidature("lina.morel", null, "EN_ETUDE"));
+        refuse(() -> insererChangementDeCandidature("lina.morel", "SOUMISE", "SOUMISE"));
+        refuse(() -> insererChangementDeCandidature("inconnu", null, "SOUMISE"));
+    }
+
+    private void insererCandidature(String etudiant, String lettre, String statut) {
+        jdbc.update("""
+                INSERT INTO candidature (etudiant_id, offre_id, lettre, statut)
+                VALUES ((SELECT id FROM utilisateur WHERE identifiant = ?), (SELECT MIN(id) FROM offre), ?, ?)""",
+                etudiant, lettre, statut);
+    }
+
+    private void insererChangementDeCandidature(String auteur, String ancien, String nouveau) {
+        jdbc.update("""
+                INSERT INTO changement_candidature (candidature_id, auteur_id, date_heure, ancien_statut,
+                                                    nouveau_statut)
+                VALUES ((SELECT MIN(id) FROM candidature), (SELECT id FROM utilisateur WHERE identifiant = ?),
+                        CURRENT_TIMESTAMP, ?, ?)""", auteur, ancien, nouveau);
+    }
+
     private void insererChangement(String auteur, String ancien, String nouveau, String motif) {
         jdbc.update("""
                 INSERT INTO changement_offre (offre_id, auteur_id, date_heure, ancien_statut, nouveau_statut,

@@ -131,6 +131,30 @@ class DonneesDemonstrationIT {
                 WHERE c.motif IS NOT NULL""")).containsExactly("Architecte cloud|Préciser les missions confiées");
     }
 
+    @Test
+    @DisplayName("CA-04.1 – T-04.18 : les candidatures de donnees.md § 6, hors O6, sont soumises avec leur historique")
+    void creeLesCandidatures() {
+        assertThat(lignes("""
+                SELECT u.identifiant || '|' || o.titre || '|' || c.statut || '|' || a.identifiant || '|'
+                       || COALESCE(h.ancien_statut, 'aucun') || '|' || h.nouveau_statut
+                FROM candidature c JOIN utilisateur u ON u.id = c.etudiant_id JOIN offre o ON o.id = c.offre_id
+                     JOIN changement_candidature h ON h.candidature_id = c.id
+                     JOIN utilisateur a ON a.id = h.auteur_id
+                WHERE h.date_heure BETWEEN CURRENT_TIMESTAMP - INTERVAL '30' DAY AND CURRENT_TIMESTAMP
+                      AND h.date_heure > (SELECT MAX(p.date_heure) FROM changement_offre p
+                                          WHERE p.offre_id = o.id)""")).containsExactlyInAnyOrder(
+                "ines.caron|Développeur web|SOUMISE|ines.caron|aucun|SOUMISE",
+                "ines.caron|Testeur logiciel|SOUMISE|ines.caron|aucun|SOUMISE",
+                "ines.caron|Administrateur réseau|SOUMISE|ines.caron|aucun|SOUMISE",
+                "ines.caron|Analyste de données|SOUMISE|ines.caron|aucun|SOUMISE",
+                "ines.caron|Intégrateur web|SOUMISE|ines.caron|aucun|SOUMISE",
+                "hugo.bernard|Analyste de données|SOUMISE|hugo.bernard|aucun|SOUMISE",
+                "hugo.bernard|Intégrateur web|SOUMISE|hugo.bernard|aucun|SOUMISE",
+                "noe.lambert|Développeur web|SOUMISE|noe.lambert|aucun|SOUMISE",
+                "sacha.petit|Assistanat comptable|SOUMISE|sacha.petit|aucun|SOUMISE");
+        assertThat(lignes("SELECT id FROM candidature")).hasSize(9);
+    }
+
     private List<String> lignes(String sql) {
         return jdbc.queryForList(sql, String.class);
     }

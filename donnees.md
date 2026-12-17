@@ -245,5 +245,5 @@ situées dans les 30 jours avant le démarrage.
 **Refus à constater :** Lina demande O9 (autre filière) ou O7 (soumise) ; Marc demande O1 (autre entreprise) ;
 Yves demande O7 (autre filière) ; Claire demande O8 (brouillon). Chaque demande donne 403.
 
-**Mise en place :** chaque sprint ajoute les données dont il a besoin. Avant US-04, O6 est pourvue sans candidature
-acceptée : I-09 n'est vrai pour les données de démonstration qu'à partir de US-04.
+**Mise en place :** chaque sprint ajoute les données dont il a besoin. Avant US-06, O6 est pourvue sans candidature
+acceptée : I-09 n'est vrai pour les données de démonstration qu'à partir de US-06.

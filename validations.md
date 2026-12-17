@@ -18,3 +18,4 @@ Type : plan ou résultat. Décision : VALIDÉ, VALIDÉ AVEC MODIFICATIONS, ACCEP
 | 2026-12-16 | US-02 | résultat | US-02, story complète : 139 tests, quality gate passée | ACCEPTÉ | – | AF |
 | 2026-12-16 | US-03 | plan | US-03, plans d'implémentation et de tests : 18 tests, 4 questions | VALIDÉ | – | AF |
 | 2026-12-16 | US-03 | résultat | US-03, story complète : 188 tests, quality gate passée | ACCEPTÉ | Choix A, S3577 marqué « Accepté » dans SonarQube. | AF |
+| 2026-12-17 | US-04 | plan | US-04, plans d'implémentation et de tests : 18 tests, 4 questions | VALIDÉ | – | AF |

@@ -5,6 +5,7 @@ import fr.stageflow.domaine.Entreprise;
 import fr.stageflow.domaine.Filiere;
 import fr.stageflow.domaine.Offre;
 import fr.stageflow.domaine.Role;
+import fr.stageflow.domaine.StatutCandidature;
 import fr.stageflow.domaine.StatutOffre;
 import fr.stageflow.domaine.Utilisateur;
 import fr.stageflow.persistance.EntrepriseRepository;
@@ -49,7 +50,8 @@ public class JeuDeDonnees {
 
     /** Vide la base, puis crée deux filières, deux entreprises et des comptes de chaque rôle. */
     public void reinitialiser() {
-        for (String table : new String[] {"changement_offre", "offre", "utilisateur", "filiere", "entreprise"}) {
+        for (String table : new String[] {"changement_candidature", "candidature", "changement_offre", "offre",
+            "utilisateur", "filiere", "entreprise"}) {
             jdbc.execute("DELETE FROM " + table);
         }
         informatique = filieres.save(new Filiere("Informatique"));
@@ -58,6 +60,8 @@ public class JeuDeDonnees {
         Entreprise alize = entreprises.save(new Entreprise("Alizé Conseil"));
         String hache = encodeur.encode(MOT_DE_PASSE);
         utilisateurs.save(new Utilisateur("lina.morel", "Lina", "Morel", hache, Role.ETUDIANT, informatique, null));
+        utilisateurs.save(new Utilisateur("hugo.bernard", "Hugo", "Bernard", hache, Role.ETUDIANT, informatique,
+                null));
         paul = utilisateurs.save(
                 new Utilisateur("paul.garnier", "Paul", "Garnier", hache, Role.TUTEUR, null, novatek));
         utilisateurs.save(new Utilisateur("nadia.leroux", "Nadia", "Leroux", hache, Role.TUTEUR, null, novatek));
@@ -88,6 +92,41 @@ public class JeuDeDonnees {
                 informatique, paul, Instant.now());
         offre.soumettre(paul, Instant.now());
         return offres.save(offre).getId();
+    }
+
+    /**
+     * Une candidature écrite directement dans le statut demandé, avec un historique plausible : les actions qui
+     * mènent aux autres statuts que « soumise » arrivent avec US-05 à US-07.
+     */
+    public Long candidature(String identifiant, Long offreId, StatutCandidature statut) {
+        jdbc.update("""
+                INSERT INTO candidature (etudiant_id, offre_id, lettre, statut)
+                VALUES ((SELECT id FROM utilisateur WHERE identifiant = ?), ?, 'Lettre fictive', ?)""",
+                identifiant, offreId, statut.name());
+        Long id = jdbc.queryForObject("""
+                SELECT c.id FROM candidature c JOIN utilisateur u ON u.id = c.etudiant_id
+                WHERE u.identifiant = ? AND c.offre_id = ?""", Long.class, identifiant, offreId);
+        changement(id, identifiant, null, StatutCandidature.SOUMISE);
+        if (statut != StatutCandidature.SOUMISE) {
+            changement(id, identifiant, StatutCandidature.SOUMISE, statut);
+        }
+        return id;
+    }
+
+    /** Autant d'offres publiées d'Informatique, chacune avec une candidature soumise de cette personne. */
+    public void candidaturesActives(String identifiant, int nombre) {
+        for (int numero = 1; numero <= nombre; numero++) {
+            candidature(identifiant, offreInformatique("Offre active " + numero, "Missions", "Tours",
+                    StatutOffre.PUBLIEE), StatutCandidature.SOUMISE);
+        }
+    }
+
+    private void changement(Long candidatureId, String auteur, StatutCandidature ancien, StatutCandidature nouveau) {
+        jdbc.update("""
+                INSERT INTO changement_candidature (candidature_id, auteur_id, date_heure, ancien_statut,
+                                                    nouveau_statut)
+                VALUES (?, (SELECT id FROM utilisateur WHERE identifiant = ?), CURRENT_TIMESTAMP, ?, ?)""",
+                candidatureId, auteur, ancien == null ? null : ancien.name(), nouveau.name());
     }
 
     public Long idInformatique() {
