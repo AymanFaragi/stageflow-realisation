@@ -87,7 +87,7 @@ class DonneesDemonstrationIT {
     }
 
     @Test
-    @DisplayName("CA-02.2 – T-02.18, T-03.17 : les offres en brouillon, soumises ou publiées ont leur historique")
+    @DisplayName("CA-02.2, CA-06.2 – T-02.18, T-03.17, T-06.15 : chaque offre a son historique")
     void creeLHistorique() {
         assertThat(lignes("""
                 SELECT o.titre || '|' || u.identifiant || '|' || COALESCE(c.ancien_statut, 'aucun') || '|'
@@ -111,6 +111,10 @@ class DonneesDemonstrationIT {
                 "Intégrateur web|paul.garnier|aucun|BROUILLON",
                 "Intégrateur web|paul.garnier|BROUILLON|SOUMISE",
                 "Intégrateur web|claire.fontaine|SOUMISE|PUBLIEE",
+                "Support technique|paul.garnier|aucun|BROUILLON",
+                "Support technique|paul.garnier|BROUILLON|SOUMISE",
+                "Support technique|claire.fontaine|SOUMISE|PUBLIEE",
+                "Support technique|noe.lambert|PUBLIEE|POURVUE",
                 "Développeur mobile|marc.dubreuil|aucun|BROUILLON",
                 "Développeur mobile|marc.dubreuil|BROUILLON|SOUMISE",
                 "Architecte cloud|paul.garnier|aucun|BROUILLON",
@@ -132,7 +136,7 @@ class DonneesDemonstrationIT {
     }
 
     @Test
-    @DisplayName("CA-04.1, CA-05.1 – T-04.18 : les candidatures de donnees.md § 6, hors O6, ont leur historique")
+    @DisplayName("CA-04.1, CA-05.1, CA-06.1 – T-04.18, T-06.15 : les candidatures, hors O6, ont leur historique")
     void creeLesCandidatures() {
         assertThat(lignes("""
                 SELECT u.identifiant || '|' || o.titre || '|' || c.statut || '|' || a.identifiant || '|'
@@ -156,13 +160,15 @@ class DonneesDemonstrationIT {
                 "hugo.bernard|Intégrateur web|REFUSEE|hugo.bernard|aucun|SOUMISE",
                 "hugo.bernard|Intégrateur web|REFUSEE|paul.garnier|SOUMISE|EN_ETUDE",
                 "hugo.bernard|Intégrateur web|REFUSEE|paul.garnier|EN_ETUDE|REFUSEE",
-                "noe.lambert|Développeur web|SOUMISE|noe.lambert|aucun|SOUMISE",
+                "noe.lambert|Développeur web|RETIREE|noe.lambert|aucun|SOUMISE",
+                "noe.lambert|Développeur web|RETIREE|noe.lambert|SOUMISE|RETIREE",
                 "sacha.petit|Assistanat comptable|SOUMISE|sacha.petit|aucun|SOUMISE");
-        assertThat(lignes("SELECT id FROM candidature")).hasSize(9);
+        assertThat(lignes("SELECT id FROM candidature")).hasSize(11);
     }
 
     @Test
-    @DisplayName("CA-05.1 – T-05.14 : le dernier changement de chaque candidature est celui de donnees.md § 6")
+    @DisplayName("CA-05.1, CA-06.1 – T-05.14, T-06.15 : le dernier changement de chaque candidature est celui de "
+            + "donnees.md § 6")
     void faitAvancerLesCandidatures() {
         assertThat(lignes("""
                 SELECT u.identifiant || '|' || o.titre || '|' || c.statut || '|' || a.identifiant
@@ -178,12 +184,37 @@ class DonneesDemonstrationIT {
                 "ines.caron|Intégrateur web|EN_ETUDE|paul.garnier",
                 "hugo.bernard|Analyste de données|SOUMISE|hugo.bernard",
                 "hugo.bernard|Intégrateur web|REFUSEE|paul.garnier",
-                "noe.lambert|Développeur web|SOUMISE|noe.lambert",
+                "hugo.bernard|Support technique|REFUSEE|noe.lambert",
+                "noe.lambert|Développeur web|RETIREE|noe.lambert",
+                "noe.lambert|Support technique|ACCEPTEE|noe.lambert",
                 "sacha.petit|Assistanat comptable|SOUMISE|sacha.petit");
         assertThat(lignes("""
                 SELECT h.id FROM changement_candidature h JOIN changement_candidature p
                      ON p.candidature_id = h.candidature_id AND p.id < h.id
                 WHERE p.date_heure >= h.date_heure""")).as("dates croissantes dans chaque historique").isEmpty();
+    }
+
+    @Test
+    @DisplayName("CA-06.2 – T-06.15 : l'acceptation de Noé pourvoit O6 et ses seuls effets sont automatiques (I-09)")
+    void pourvoitLOffreDeNoe() {
+        assertThat(lignes("""
+                SELECT u.identifiant || '|' || o.titre || '|' || h.nouveau_statut || '|' || a.identifiant
+                FROM changement_candidature h JOIN candidature c ON c.id = h.candidature_id
+                     JOIN utilisateur u ON u.id = c.etudiant_id JOIN offre o ON o.id = c.offre_id
+                     JOIN utilisateur a ON a.id = h.auteur_id
+                WHERE h.automatique""")).containsExactlyInAnyOrder(
+                "hugo.bernard|Support technique|REFUSEE|noe.lambert",
+                "noe.lambert|Développeur web|RETIREE|noe.lambert");
+        assertThat(lignes("""
+                SELECT o.titre || '|' || h.nouveau_statut FROM changement_offre h JOIN offre o ON o.id = h.offre_id
+                WHERE h.automatique""")).containsExactly("Support technique|POURVUE");
+        assertThat(lignes("""
+                SELECT o.titre FROM offre o
+                WHERE (o.statut = 'POURVUE') <> (o.nombre_postes = (SELECT COUNT(*) FROM candidature c
+                                                   WHERE c.offre_id = o.id AND c.statut = 'ACCEPTEE'))
+                   OR (o.statut = 'POURVUE' AND EXISTS (SELECT 1 FROM candidature c WHERE c.offre_id = o.id
+                                                   AND c.statut IN ('SOUMISE', 'EN_ETUDE', 'RETENUE')))"""))
+                .as("I-09").isEmpty();
     }
 
     private List<String> lignes(String sql) {

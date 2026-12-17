@@ -62,6 +62,9 @@ public class JeuDeDonnees {
         utilisateurs.save(new Utilisateur("lina.morel", "Lina", "Morel", hache, Role.ETUDIANT, informatique, null));
         utilisateurs.save(new Utilisateur("hugo.bernard", "Hugo", "Bernard", hache, Role.ETUDIANT, informatique,
                 null));
+        utilisateurs.save(new Utilisateur("ines.caron", "Inès", "Caron", hache, Role.ETUDIANT, informatique, null));
+        utilisateurs.save(new Utilisateur("noe.lambert", "Noé", "Lambert", hache, Role.ETUDIANT, informatique,
+                null));
         paul = utilisateurs.save(
                 new Utilisateur("paul.garnier", "Paul", "Garnier", hache, Role.TUTEUR, null, novatek));
         utilisateurs.save(new Utilisateur("nadia.leroux", "Nadia", "Leroux", hache, Role.TUTEUR, null, novatek));

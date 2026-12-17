@@ -75,7 +75,8 @@ class CandidatureTest {
 
     @ParameterizedTest
     @EnumSource(StatutCandidature.class)
-    @DisplayName("CA-04.2 – T-04.3 : seules les candidatures soumises, en étude et retenues sont actives (D-04)")
+    @DisplayName("CA-04.2, CA-06.3 – T-04.3 : seules les candidatures soumises, en étude et retenues sont actives "
+            + "(D-04) ; un stage accepté empêche de candidater (D-06)")
     void compteLesActives(StatutCandidature statut) {
         boolean active = List.of(SOUMISE, EN_ETUDE, RETENUE).contains(statut);
         List<Candidature> precedentes = precedentes(SOUMISE, SOUMISE, SOUMISE, SOUMISE, statut);
@@ -83,6 +84,8 @@ class CandidatureTest {
         assertThat(statut.estActive()).isEqualTo(active);
         if (active) {
             refuse(LETTRE, offre, precedentes, "5 candidatures actives");
+        } else if (statut == StatutCandidature.ACCEPTEE) {
+            refuse(LETTRE, offre, precedentes, "déjà accepté un stage");
         } else {
             assertThat(Candidature.envoyer(lina, offre, LETTRE, precedentes, ENVOI).getStatut()).isEqualTo(SOUMISE);
         }
