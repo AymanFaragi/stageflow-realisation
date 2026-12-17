@@ -3,6 +3,7 @@ package fr.stageflow.demonstration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import java.util.List;
 import java.util.UUID;
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -229,6 +231,33 @@ class DonneesDemonstrationIT {
                      JOIN utilisateur a ON a.id = h.auteur_id
                 WHERE u.identifiant = 'hugo.bernard' AND o.titre = 'Analyste de données'
                       AND h.nouveau_statut = 'RETIREE'""")).containsExactly("hugo.bernard|SOUMISE|RETIREE|FALSE");
+    }
+
+    @Test
+    @DisplayName("CA-08.1 – T-08.7 : Claire et Yves lisent les tableaux de bord de donnees.md § 6")
+    void donneLesTableauxDeBordAttendus() throws Exception {
+        assertThat(tableauDeBord("claire.fontaine", "Informatique")).contains(
+                indicateur("Offres en brouillon", "1"), indicateur("Offres soumises", "1"),
+                indicateur("Offres publiées", "5"), indicateur("Offres pourvues", "1"),
+                indicateur("Candidatures", "10"), "<span>25,0\u00a0%</span> (1 étudiant placé sur 4)");
+        assertThat(tableauDeBord("yves.marchand", "Gestion")).contains(
+                indicateur("Offres en brouillon", "0"), indicateur("Offres soumises", "1"),
+                indicateur("Offres publiées", "1"), indicateur("Offres pourvues", "0"),
+                indicateur("Candidatures", "1"), "<span>0,0\u00a0%</span> (0 étudiant placé sur 1)");
+    }
+
+    /** La page du tableau de bord de la filière, lue par son responsable, sans les blancs entre les balises. */
+    private String tableauDeBord(String identifiant, String filiere) throws Exception {
+        MockHttpSession session = (MockHttpSession) mvc.perform(formLogin("/connexion")
+                .user("identifiant", identifiant).password("motDePasse", MOT_DE_PASSE))
+                .andReturn().getRequest().getSession(false);
+        Long id = jdbc.queryForObject("SELECT id FROM filiere WHERE nom = ?", Long.class, filiere);
+        return mvc.perform(get("/filieres/" + id + "/tableau-de-bord").session(session)).andReturn().getResponse()
+                .getContentAsString().replaceAll(">\\s+<", "><");
+    }
+
+    private static String indicateur(String libelle, String valeur) {
+        return "<th scope=\"row\">" + libelle + "</th><td>" + valeur + "</td>";
     }
 
     private List<String> lignes(String sql) {

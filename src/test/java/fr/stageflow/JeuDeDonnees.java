@@ -136,6 +136,24 @@ public class JeuDeDonnees {
         return informatique.getId();
     }
 
+    public Long idGestion() {
+        return gestion.getId();
+    }
+
+    /** Sacha Petit, étudiant de Gestion, que les tests antérieurs à US-08 n'utilisent pas. */
+    public void sachaEnGestion() {
+        utilisateurs.save(new Utilisateur("sacha.petit", "Sacha", "Petit", encodeur.encode(MOT_DE_PASSE),
+                Role.ETUDIANT, gestion, null));
+    }
+
+    /** Une filière sans étudiant, avec son responsable fictif ; renvoie l'id de la filière. */
+    public Long filiereSansEtudiant(String nom, String identifiantResponsable) {
+        Filiere filiere = filieres.save(new Filiere(nom));
+        utilisateurs.save(new Utilisateur(identifiantResponsable, "Rémi", "Vasseur", encodeur.encode(MOT_DE_PASSE),
+                Role.RESPONSABLE, filiere, null));
+        return filiere.getId();
+    }
+
     /** Une offre en mémoire, sans base. */
     public static Offre offre(String titre, String description, String lieu, StatutOffre statut, Filiere filiere,
             Entreprise entreprise) {

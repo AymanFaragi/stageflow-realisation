@@ -27,3 +27,5 @@ Type : plan ou résultat. Décision : VALIDÉ, VALIDÉ AVEC MODIFICATIONS, ACCEP
 | 2026-12-17 | US-06 | résultat | US-06, story complète : 346 tests, quality gate passée après décision sur 3 problèmes SonarQube | ACCEPTÉ | S2699 marqué « Faux positif » et les deux S3577 « Accepté » dans SonarQube. | AF |
 | 2026-12-17 | US-07 | plan | US-07, plans d'implémentation et de tests : 9 tests, 4 questions | VALIDÉ | Questions sans réponse : recommandations appliquées, dont la mise à jour de T-04.18 et T-05.14 pour les données de démonstration (choix B). | AF |
 | 2026-12-17 | US-07 | résultat | US-07, story complète : 370 tests, quality gate passée | ACCEPTÉ | – | AF |
+| 2026-12-17 | US-08 | plan | US-08, plans d'implémentation et de tests : 8 tests, 4 questions | VALIDÉ | Questions sans réponse : recommandations appliquées, dont la modification de T-06.16 pour l'étape 5 de P2 ; initiales AF. | AF |
+| 2026-12-17 | US-08 | résultat | US-08, story complète : 391 tests, quality gate passée | ACCEPTÉ | – | AF |
