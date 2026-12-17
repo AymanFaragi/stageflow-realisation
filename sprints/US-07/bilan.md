@@ -1,6 +1,6 @@
 # US-07 – Bilan
 
-**État :** terminée, en attente de l'acceptation du binôme. La quality gate est passée au 2e contrôle.
+**État :** terminée et acceptée par AF. La quality gate est passée au 2e contrôle.
 **Temps :** début 12:13, fin 12:25 le 2026-12-17, soit 12 min (heures relevées par `date`). La lecture du plan par le
 binôme est comprise, la relecture du résultat ne l'est pas.
 
