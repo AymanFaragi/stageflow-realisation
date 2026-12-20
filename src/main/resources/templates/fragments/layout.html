@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(titre)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${titre} + ' – StageFlow Lite'">StageFlow Lite</title>
+    <link rel="stylesheet" th:href="@{/css/stageflow.css}">
+</head>
+<body>
+
+<th:block th:fragment="entete">
+    <a class="lien-evitement" href="#contenu">Aller au contenu principal</a>
+    <header class="entete">
+        <div class="entete-interieur">
+            <a class="marque" th:href="@{/}">StageFlow Lite</a>
+            <nav aria-label="Navigation principale" sec:authorize="isAuthenticated()">
+                <ul class="menu">
+                    <li sec:authorize="hasRole('ETUDIANT')"><a th:href="@{/etudiant/offres}">Offres de stage</a></li>
+                    <li sec:authorize="hasRole('ETUDIANT')"><a th:href="@{/etudiant/candidatures}">Mes candidatures</a></li>
+                    <li sec:authorize="hasRole('TUTEUR')"><a th:href="@{/tuteur/offres}">Offres de mon entreprise</a></li>
+                    <li sec:authorize="hasRole('TUTEUR')"><a th:href="@{/tuteur/offres/nouvelle}">Nouvelle offre</a></li>
+                    <li sec:authorize="hasRole('RESPONSABLE')"><a th:href="@{/responsable/tableau-de-bord}">Tableau de bord</a></li>
+                    <li sec:authorize="hasRole('RESPONSABLE')"><a th:href="@{/responsable/offres}">Offres de la filière</a></li>
+                </ul>
+            </nav>
+            <div class="utilisateur" sec:authorize="isAuthenticated()">
+                <span sec:authentication="principal.nomComplet">Nom</span>
+                <form th:action="@{/deconnexion}" method="post" class="en-ligne">
+                    <button type="submit" class="bouton bouton-secondaire">Se déconnecter</button>
+                </form>
+            </div>
+        </div>
+    </header>
+</th:block>
+
+<th:block th:fragment="messages">
+    <div th:if="${succes}" class="message message-succes" role="status" th:text="${succes}">Succès</div>
+    <div th:if="${erreur}" class="message message-erreur" role="alert" th:text="${erreur}">Erreur</div>
+</th:block>
+
+<th:block th:fragment="historique(lignes)">
+    <section aria-labelledby="titre-historique">
+        <h2 id="titre-historique">Historique des statuts</h2>
+        <table class="tableau">
+            <caption class="visuellement-cache">Historique des changements de statut</caption>
+            <thead>
+            <tr>
+                <th scope="col">Date</th>
+                <th scope="col">Par</th>
+                <th scope="col">Ancien statut</th>
+                <th scope="col">Nouveau statut</th>
+                <th scope="col">Commentaire</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="h : ${lignes}">
+                <td th:text="${@dates.format(h.dateChangement)}">date</td>
+                <td th:text="${h.auteur.nomComplet}">auteur</td>
+                <td th:text="${h.ancienLibelle}">ancien</td>
+                <td th:text="${h.nouveauLibelle}">nouveau</td>
+                <td th:text="${h.commentaire}">commentaire</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</th:block>
+
+<th:block th:fragment="pied">
+    <footer class="pied">
+        <p>StageFlow Lite – publication des offres et suivi des candidatures de stage.</p>
+    </footer>
+</th:block>
+
+</body>
+</html>

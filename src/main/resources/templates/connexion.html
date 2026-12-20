@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Connexion')}"></head>
+<body>
+<th:block th:replace="~{fragments/layout :: entete}"></th:block>
+<main id="contenu" class="contenu contenu-etroit" tabindex="-1">
+    <h1>Connexion</h1>
+    <div th:if="${param.erreur}" class="message message-erreur" role="alert">
+        Identifiant ou mot de passe incorrect.
+    </div>
+    <div th:if="${param.deconnecte}" class="message message-succes" role="status">
+        Vous êtes déconnecté.
+    </div>
+    <form th:action="@{/connexion}" method="post" class="formulaire">
+        <div class="champ">
+            <label for="identifiant">Identifiant</label>
+            <input type="text" id="identifiant" name="identifiant" required autofocus autocomplete="username">
+        </div>
+        <div class="champ">
+            <label for="motDePasse">Mot de passe</label>
+            <input type="password" id="motDePasse" name="motDePasse" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="bouton">Se connecter</button>
+    </form>
+</main>
+<th:block th:replace="~{fragments/layout :: pied}"></th:block>
+</body>
+</html>
