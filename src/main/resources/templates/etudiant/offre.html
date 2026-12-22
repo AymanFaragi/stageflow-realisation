@@ -17,6 +17,10 @@
             <strong th:text="${candidature.statut.libelle}">statut</strong>).
             <a th:href="@{/etudiant/candidatures/{id}(id=${candidature.id})}">Voir ma candidature</a>
         </p>
+        <p th:if="${candidature == null and offre.dateLimite != null}" class="aide">
+            Vous pouvez candidater jusqu'au
+            <strong th:text="${@dates.jour(offre.dateLimite)}">31/01/2027</strong> inclus.
+        </p>
         <form th:if="${candidature == null}" th:action="@{/etudiant/offres/{id}/candidater(id=${offre.id})}"
               method="post" class="formulaire" th:object="${candidatureForm}">
             <div th:if="${#fields.hasGlobalErrors()}" class="message message-erreur" role="alert">

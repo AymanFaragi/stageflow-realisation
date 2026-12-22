@@ -97,6 +97,45 @@ class CandidatureServiceTest {
                 .isInstanceOf(RegleMetierException.class).hasMessageContaining("publiée");
     }
 
+    // ----- Date limite de candidature -----
+
+    @Test
+    void candidaterApresLaDateLimiteEstRefuse() {
+        Offre expiree = Fabrique.offreExpiree(tuteur, info, 1);
+        when(offres.findById(expiree.getId())).thenReturn(Optional.of(expiree));
+        Long id = expiree.getId();
+        assertThatThrownBy(() -> service.candidater(etudiant, id, "L"))
+                .isInstanceOf(CandidaturesClosesException.class).hasMessageContaining("date limite");
+        verify(candidatures, never()).save(any());
+    }
+
+    @Test
+    void candidaterLeJourDeLaDateLimiteEstAccepte() {
+        Offre derniereJournee = Fabrique.offre(tuteur, info, 1);
+        derniereJournee.modifier("T", "D", info, 4, "Lyon", 1, Fabrique.AUJOURDHUI);
+        derniereJournee.soumettre(Fabrique.AUJOURDHUI);
+        derniereJournee.publier(Fabrique.AUJOURDHUI);
+        when(offres.findById(derniereJournee.getId())).thenReturn(Optional.of(derniereJournee));
+        assertThat(service.candidater(etudiant, derniereJournee.getId(), "L").getStatut())
+                .isEqualTo(StatutCandidature.SOUMISE);
+    }
+
+    @Test
+    void lesCandidaturesDejaDeposeesSontTraiteesApresLaDateLimite() {
+        Offre expiree = Fabrique.offreExpiree(tuteur, info, 1);
+        Candidature c = enregistrer(Fabrique.candidature(expiree, etudiant, StatutCandidature.SOUMISE));
+        service.passerEnEtude(tuteur, c.getId());
+        service.retenir(tuteur, c.getId());
+        service.accepter(etudiant, c.getId());
+        assertThat(c.getStatut()).isEqualTo(StatutCandidature.ACCEPTEE);
+        assertThat(expiree.getStatut()).isEqualTo(StatutOffre.POURVUE);
+
+        Candidature retrait = enregistrer(Fabrique.candidature(Fabrique.offreExpiree(tuteur, info, 1),
+                Fabrique.etudiant(info), StatutCandidature.EN_ETUDE));
+        service.retirer(retrait.getEtudiant(), retrait.getId());
+        assertThat(retrait.getStatut()).isEqualTo(StatutCandidature.RETIREE);
+    }
+
     @Test
     void lettreObligatoireEtLimitee() {
         Long id = offre.getId();

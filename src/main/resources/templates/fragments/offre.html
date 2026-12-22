@@ -16,9 +16,22 @@
         <dd th:text="${offre.dureeSemaines} + ' semaine(s)'">12 semaines</dd>
         <dt>Postes</dt>
         <dd th:text="${offre.postesAttribues} + ' attribué(s) sur ' + ${offre.nombrePostes}">0 sur 1</dd>
+        <dt>Date limite de candidature</dt>
+        <dd id="date-limite">
+            <th:block th:replace="~{fragments/offre :: dateLimite(${offre})}"></th:block>
+        </dd>
     </dl>
     <h2>Description</h2>
     <p class="texte-long" th:text="${offre.description}">Description</p>
+</th:block>
+
+<!-- Date limite de candidature (incluse), avec la mention « dépassée » une fois passée -->
+<th:block th:fragment="dateLimite(offre)">
+    <th:block th:if="${offre.dateLimite == null}">Non renseignée</th:block>
+    <th:block th:if="${offre.dateLimite != null}">
+        <time th:datetime="${offre.dateLimite}" th:text="${@dates.jour(offre.dateLimite)}">31/01/2027</time>
+        <strong th:if="${offre.estExpiree(@dates.aujourdhui())}" class="date-depassee">(dépassée)</strong>
+    </th:block>
 </th:block>
 </body>
 </html>

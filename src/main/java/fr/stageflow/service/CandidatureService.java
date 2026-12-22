@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -49,7 +50,7 @@ public class CandidatureService {
     // ----- Étudiant -----
 
     /**
-     * Dépôt d'une candidature (EF-06, RG-03).
+     * Dépôt d'une candidature (EF-06, RG-03), possible jusqu'à la date limite de l'offre incluse.
      */
     public Candidature candidater(Utilisateur etudiant, Long offreId, String lettre) {
         acces.exigerRole(etudiant, Role.ETUDIANT);
@@ -60,6 +61,10 @@ public class CandidatureService {
         }
         if (offre.getStatut() != StatutOffre.PUBLIEE) {
             throw new RegleMetierException("On ne peut candidater qu'à une offre publiée.");
+        }
+        if (offre.estExpiree(LocalDate.now(horloge))) {
+            throw new CandidaturesClosesException("La date limite de candidature de cette offre est passée : "
+                    + "elle n'accepte plus de nouvelles candidatures.");
         }
         String texte = lettre == null ? "" : lettre.strip();
         if (texte.isEmpty()) {

@@ -13,6 +13,8 @@
         <dd th:text="${candidature.offre.entreprise.nom}">Entreprise</dd>
         <dt>Lieu</dt>
         <dd th:text="${candidature.offre.lieu}">Lieu</dd>
+        <dt>Date limite de candidature</dt>
+        <dd><th:block th:replace="~{fragments/offre :: dateLimite(${candidature.offre})}"></th:block></dd>
         <dt>Déposée le</dt>
         <dd th:text="${@dates.format(candidature.dateDepot)}">date</dd>
         <dt>Statut</dt>

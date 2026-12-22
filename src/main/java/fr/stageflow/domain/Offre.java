@@ -12,6 +12,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
 import java.time.Instant;
+import java.time.LocalDate;
 
 /**
  * Offre de stage publiée par un tuteur pour une filière.
@@ -53,6 +54,12 @@ public class Offre {
     @Column(nullable = false, length = 20)
     private StatutOffre statut;
 
+    /**
+     * Date limite de candidature (incluse). Facultative en brouillon, obligatoire pour soumettre.
+     */
+    @Column(name = "date_limite")
+    private LocalDate dateLimite;
+
     @Column(name = "motif_refus", length = 1000)
     private String motifRefus;
 
@@ -80,7 +87,7 @@ public class Offre {
      * Met à jour le contenu de l'offre ; seule une offre en brouillon est modifiable.
      */
     public void modifier(String titre, String description, Filiere filiere, int dureeSemaines,
-                         String lieu, int nombrePostes) {
+                         String lieu, int nombrePostes, LocalDate dateLimite) {
         if (statut != StatutOffre.BROUILLON) {
             throw new TransitionInterditeException("Seule une offre en brouillon peut être modifiée.");
         }
@@ -90,6 +97,7 @@ public class Offre {
         this.dureeSemaines = dureeSemaines;
         this.lieu = lieu;
         this.nombrePostes = nombrePostes;
+        this.dateLimite = dateLimite;
     }
 
     /**
@@ -122,11 +130,52 @@ public class Offre {
 
     /**
      * Soumission par le tuteur ; efface un éventuel motif de refus précédent.
+     * La date limite de candidature est obligatoire et ne doit pas être déjà passée.
+     *
+     * @param aujourdhui date du jour
      */
-    public StatutOffre soumettre() {
+    public StatutOffre soumettre(LocalDate aujourdhui) {
+        if (statut.peutPasserA(StatutOffre.SOUMISE)) {
+            if (dateLimite == null) {
+                throw new TransitionInterditeException(
+                        "La date limite de candidature est obligatoire pour soumettre l'offre.");
+            }
+            if (estExpiree(aujourdhui)) {
+                throw new TransitionInterditeException(
+                        "La date limite de candidature est déjà passée : modifiez-la avant de soumettre l'offre.");
+            }
+        }
         StatutOffre ancien = changerStatut(StatutOffre.SOUMISE);
         this.motifRefus = null;
         return ancien;
+    }
+
+    /**
+     * Publication par le responsable : impossible si la date limite de candidature est déjà passée.
+     *
+     * @param aujourdhui date du jour
+     */
+    public StatutOffre publier(LocalDate aujourdhui) {
+        if (statut == StatutOffre.SOUMISE && estExpiree(aujourdhui)) {
+            throw new TransitionInterditeException("La date limite de candidature de cette offre est passée : "
+                    + "elle ne peut pas être publiée. Refusez-la pour que le tuteur la corrige.");
+        }
+        return changerStatut(StatutOffre.PUBLIEE);
+    }
+
+    /**
+     * Vrai si la date limite de candidature est passée (le jour de la date limite est encore ouvert).
+     * Une offre sans date limite n'expire pas.
+     */
+    public boolean estExpiree(LocalDate aujourdhui) {
+        return dateLimite != null && aujourdhui.isAfter(dateLimite);
+    }
+
+    /**
+     * Vrai si l'offre accepte de nouvelles candidatures : publiée et date limite non dépassée.
+     */
+    public boolean accepteLesCandidatures(LocalDate aujourdhui) {
+        return statut == StatutOffre.PUBLIEE && !estExpiree(aujourdhui);
     }
 
     public boolean aDesPostesLibres() {
@@ -192,6 +241,10 @@ public class Offre {
 
     public StatutOffre getStatut() {
         return statut;
+    }
+
+    public LocalDate getDateLimite() {
+        return dateLimite;
     }
 
     public String getMotifRefus() {

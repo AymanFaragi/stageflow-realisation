@@ -21,6 +21,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
 import java.io.IOException;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -103,6 +105,8 @@ class ParcoursCompletE2ETest {
         form.getInputByName("dureeSemaines").setValue("10");
         form.getInputByName("lieu").setValue("Toulouse");
         form.getInputByName("nombrePostes").setValue("1");
+        LocalDate dateLimite = LocalDate.now().plusDays(15);
+        form.getInputByName("dateLimite").setValue(dateLimite.toString());
         page = bouton(page, "Enregistrer").click();
         assertThat(texte(page)).contains("Offre créée en brouillon.", "Brouillon");
         page = bouton(page, "Soumettre au responsable").click();
@@ -139,8 +143,10 @@ class ParcoursCompletE2ETest {
         recherche.getInputByName("motCle").setValue("assurance");
         recherche.getInputByName("lieu").setValue("toulouse");
         page = bouton(page, "Rechercher").click();
-        assertThat(texte(page)).contains("1 offre(s) publiée(s) trouvée(s).", TITRE);
+        String limite = dateLimite.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        assertThat(texte(page)).contains("1 offre(s) publiée(s) trouvée(s).", TITRE, "Candidature jusqu'au " + limite);
         page = lien(page, TITRE);
+        assertThat(texte(page)).contains("Vous pouvez candidater jusqu'au " + limite + " inclus.");
         page.<HtmlTextArea>getHtmlElementById("lettreMotivation").setText("Les tests automatisés me passionnent.");
         page = bouton(page, "Envoyer ma candidature").click();
         assertThat(texte(page)).contains("Candidature envoyée.", "Soumise");
@@ -178,6 +184,20 @@ class ParcoursCompletE2ETest {
 
     @Test
     @Order(2)
+    void uneOffreDontLaDateLimiteEstPasseeNApparaitPlusPourLEtudiant() throws IOException {
+        HtmlPage page = connexion("etu.alice");
+        assertThat(texte(page)).doesNotContain("Intégrateur web accessible");
+        page = lien(page, "Mes candidatures");
+        page = lien(page, "Intégrateur web accessible");
+        assertThat(texte(page)).contains("(dépassée)", "Soumise");
+        deconnexion(page);
+
+        page = connexion("tuteur.nebula");
+        assertThat(texte(page)).contains("Intégrateur web accessible", "(dépassée)");
+    }
+
+    @Test
+    @Order(3)
     void lesAccesNonAutorisesSontRefuses() throws IOException {
         HtmlPage page = navigateur.getPage(url("/etudiant/candidatures"));
         assertThat(page.getUrl().getPath()).isEqualTo("/connexion");
@@ -191,7 +211,7 @@ class ParcoursCompletE2ETest {
     }
 
     @Test
-    @Order(3)
+    @Order(4)
     void mauvaisMotDePasse() throws IOException {
         HtmlPage page = navigateur.getPage(url("/connexion"));
         HtmlForm form = page.getForms().get(page.getForms().size() - 1);
@@ -202,7 +222,7 @@ class ParcoursCompletE2ETest {
     }
 
     @Test
-    @Order(4)
+    @Order(5)
     void utilisableAuClavier() throws IOException {
         HtmlPage page = navigateur.getPage(url("/connexion"));
         assertThat(page.getDocumentElement().getAttribute("lang")).isEqualTo("fr");

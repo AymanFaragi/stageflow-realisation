@@ -7,6 +7,9 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import org.springframework.format.annotation.DateTimeFormat;
+
+import java.time.LocalDate;
 
 /**
  * Formulaire de création et de modification d'une offre (EF-03).
@@ -38,6 +41,10 @@ public class OffreForm {
     @Max(value = 50, message = "Le nombre de postes ne doit pas dépasser 50.")
     private Integer nombrePostes;
 
+    /** Facultative pour enregistrer un brouillon, obligatoire (et non passée) pour soumettre l'offre. */
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    private LocalDate dateLimite;
+
     public static OffreForm depuis(Offre offre) {
         OffreForm form = new OffreForm();
         form.titre = offre.getTitre();
@@ -46,11 +53,12 @@ public class OffreForm {
         form.dureeSemaines = offre.getDureeSemaines();
         form.lieu = offre.getLieu();
         form.nombrePostes = offre.getNombrePostes();
+        form.dateLimite = offre.getDateLimite();
         return form;
     }
 
     public DonneesOffre versDonnees() {
-        return new DonneesOffre(titre, description, filiereId, dureeSemaines, lieu, nombrePostes);
+        return new DonneesOffre(titre, description, filiereId, dureeSemaines, lieu, nombrePostes, dateLimite);
     }
 
     public String getTitre() {
@@ -99,5 +107,13 @@ public class OffreForm {
 
     public void setNombrePostes(Integer nombrePostes) {
         this.nombrePostes = nombrePostes;
+    }
+
+    public LocalDate getDateLimite() {
+        return dateLimite;
+    }
+
+    public void setDateLimite(LocalDate dateLimite) {
+        this.dateLimite = dateLimite;
     }
 }

@@ -50,12 +50,23 @@ class ControleAccesTest {
     @Test
     void unEtudiantNeVoitQueLesOffresPublieesDeSaFiliere() {
         Utilisateur etudiantInfo = Fabrique.etudiant(info);
-        assertThatThrownBy(() -> acces.exigerOffreVisibleParEtudiant(etudiantInfo, offreInfo))
+        assertThatThrownBy(() -> acces.exigerOffreVisibleParEtudiant(etudiantInfo, offreInfo, Fabrique.AUJOURDHUI))
                 .isInstanceOf(AccesRefuseException.class);
         Offre publiee = Fabrique.offrePubliee(tuteurAcme, info, 1);
-        assertThatCode(() -> acces.exigerOffreVisibleParEtudiant(etudiantInfo, publiee)).doesNotThrowAnyException();
-        assertThatThrownBy(() -> acces.exigerOffreVisibleParEtudiant(Fabrique.etudiant(gea), publiee))
+        assertThatCode(() -> acces.exigerOffreVisibleParEtudiant(etudiantInfo, publiee, Fabrique.AUJOURDHUI)).doesNotThrowAnyException();
+        assertThatThrownBy(() -> acces.exigerOffreVisibleParEtudiant(Fabrique.etudiant(gea), publiee, Fabrique.AUJOURDHUI))
                 .isInstanceOf(AccesRefuseException.class);
+    }
+
+    @Test
+    void uneOffreDontLaDateLimiteEstPasseeNEstPlusVisibleParLEtudiant() {
+        Utilisateur etudiantInfo = Fabrique.etudiant(info);
+        Offre publiee = Fabrique.offrePubliee(tuteurAcme, info, 1);
+        // visible jusqu'à la date limite incluse
+        assertThatCode(() -> acces.exigerOffreVisibleParEtudiant(etudiantInfo, publiee, Fabrique.DATE_LIMITE))
+                .doesNotThrowAnyException();
+        assertThatThrownBy(() -> acces.exigerOffreVisibleParEtudiant(etudiantInfo, publiee,
+                Fabrique.DATE_LIMITE.plusDays(1))).isInstanceOf(AccesRefuseException.class);
     }
 
     @Test

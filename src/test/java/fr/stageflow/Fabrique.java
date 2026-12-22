@@ -5,11 +5,11 @@ import fr.stageflow.domain.Entreprise;
 import fr.stageflow.domain.Filiere;
 import fr.stageflow.domain.Offre;
 import fr.stageflow.domain.StatutCandidature;
-import fr.stageflow.domain.StatutOffre;
 import fr.stageflow.domain.Utilisateur;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -18,6 +18,10 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class Fabrique {
 
     public static final Instant MAINTENANT = Instant.parse("2026-03-01T10:00:00Z");
+    /** Jour de {@link #MAINTENANT} (horloge UTC des tests unitaires). */
+    public static final LocalDate AUJOURDHUI = LocalDate.parse("2026-03-01");
+    /** Date limite par défaut des offres fabriquées : dans 30 jours. */
+    public static final LocalDate DATE_LIMITE = AUJOURDHUI.plusDays(30);
     private static final String EMPREINTE = "{noop}inutilise";
     private static final AtomicLong SEQUENCE = new AtomicLong(1000);
 
@@ -49,17 +53,24 @@ public final class Fabrique {
         return avecId(Utilisateur.tuteur("tut" + SEQUENCE.get(), EMPREINTE, "Prénom", "Tuteur", entreprise));
     }
 
-    /** Offre en brouillon d'un tuteur, ciblant une filière. */
+    /** Offre en brouillon d'un tuteur, ciblant une filière, avec une date limite dans 30 jours. */
     public static Offre offre(Utilisateur tuteur, Filiere filiere, int postes) {
         Offre offre = avecId(new Offre(tuteur, MAINTENANT));
-        offre.modifier("Stage", "Description", filiere, 10, "Lyon", postes);
+        offre.modifier("Stage", "Description", filiere, 10, "Lyon", postes, DATE_LIMITE);
         return offre;
     }
 
     public static Offre offrePubliee(Utilisateur tuteur, Filiere filiere, int postes) {
         Offre offre = offre(tuteur, filiere, postes);
-        offre.soumettre();
-        offre.changerStatut(StatutOffre.PUBLIEE);
+        offre.soumettre(AUJOURDHUI);
+        offre.publier(AUJOURDHUI);
+        return offre;
+    }
+
+    /** Offre publiée dont la date limite de candidature était hier. */
+    public static Offre offreExpiree(Utilisateur tuteur, Filiere filiere, int postes) {
+        Offre offre = offrePubliee(tuteur, filiere, postes);
+        ReflectionTestUtils.setField(offre, "dateLimite", AUJOURDHUI.minusDays(1));
         return offre;
     }
 

@@ -16,6 +16,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -46,6 +49,8 @@ class PagesIntegrationTest {
     private static final String OFFRE_DATA = "Analyste de données junior";
     private static final String SUCCES = "succes";
     private static final String ERREUR = "erreur";
+    private static final String OFFRE_EXPIREE = "Intégrateur web accessible";
+    private static final DateTimeFormatter JJ_MM_AAAA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     @Autowired
     private MockMvc mvc;
@@ -57,9 +62,15 @@ class PagesIntegrationTest {
     private OffreRepository offres;
     @Autowired
     private CandidatureRepository candidatures;
+    @Autowired
+    private Clock horloge;
 
     private RequestPostProcessor en(String identifiant) {
         return user(comptes.loadUserByUsername(identifiant));
+    }
+
+    private LocalDate aujourdhui() {
+        return LocalDate.now(horloge);
     }
 
     @Test
@@ -163,8 +174,39 @@ class PagesIntegrationTest {
                         .param("filiereId", filiere).param("dureeSemaines", "12")
                         .param("lieu", "Grenoble").param("nombrePostes", "2"))
                 .andExpect(redirectedUrl(url));
+        // sans date limite, l'offre ne peut pas être soumise
+        mvc.perform(post(url + "/soumettre").with(en("tuteur.nebula")).with(csrf()))
+                .andExpect(flash().attribute(ERREUR,
+                        "La date limite de candidature est obligatoire pour soumettre l'offre."));
+        // date limite déjà passée : refusée à la soumission
+        String hier = aujourdhui().minusDays(1).toString();
+        mvc.perform(post(url + "/modifier").with(en("tuteur.nebula")).with(csrf())
+                        .param("titre", "Testeur logiciel confirmé").param("description", "Tests")
+                        .param("filiereId", filiere).param("dureeSemaines", "12")
+                        .param("lieu", "Grenoble").param("nombrePostes", "2").param("dateLimite", hier))
+                .andExpect(redirectedUrl(url));
+        mvc.perform(post(url + "/soumettre").with(en("tuteur.nebula")).with(csrf()))
+                .andExpect(flash().attribute(ERREUR, containsString("déjà passée")));
+        // date invalide : erreur de saisie sur le champ
+        mvc.perform(post(url + "/modifier").with(en("tuteur.nebula")).with(csrf())
+                        .param("titre", "Testeur logiciel confirmé").param("description", "Tests")
+                        .param("filiereId", filiere).param("dureeSemaines", "12")
+                        .param("lieu", "Grenoble").param("nombrePostes", "2").param("dateLimite", "pas-une-date"))
+                .andExpect(status().isOk()).andExpect(model().attributeHasFieldErrors("offreForm", "dateLimite"))
+                .andExpect(content().string(containsString("La date limite de candidature doit être une date valide")));
+        LocalDate limite = aujourdhui().plusDays(20);
+        mvc.perform(post(url + "/modifier").with(en("tuteur.nebula")).with(csrf())
+                        .param("titre", "Testeur logiciel confirmé").param("description", "Tests")
+                        .param("filiereId", filiere).param("dureeSemaines", "12")
+                        .param("lieu", "Grenoble").param("nombrePostes", "2").param("dateLimite", limite.toString()))
+                .andExpect(redirectedUrl(url));
+        mvc.perform(get(url + "/modifier").with(en("tuteur.nebula")))
+                .andExpect(content().string(containsString("value=\"" + limite + "\"")));
         mvc.perform(post(url + "/soumettre").with(en("tuteur.nebula")).with(csrf()))
                 .andExpect(flash().attributeExists(SUCCES));
+        assertThat(offres.findById(creee.getId()).orElseThrow().getDateLimite()).isEqualTo(limite);
+        mvc.perform(get(url).with(en("tuteur.nebula")))
+                .andExpect(content().string(containsString(limite.format(JJ_MM_AAAA))));
         assertThat(offres.findById(creee.getId()).orElseThrow().getStatut()).isEqualTo(StatutOffre.SOUMISE);
         mvc.perform(post(url + "/modifier").with(en("tuteur.nebula")).with(csrf())
                         .param("titre", "X").param("description", "Y").param("filiereId", filiere)
@@ -220,5 +262,73 @@ class PagesIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Taux de placement")))
                 .andExpect(content().string(containsString("25,0 %")));
+    }
+
+    @Test
+    void laDateLimiteEstAfficheeALEtudiant() throws Exception {
+        Offre java = donnees.offre(OFFRE_JAVA);
+        String limite = java.getDateLimite().format(JJ_MM_AAAA);
+        mvc.perform(get("/etudiant/offres").with(en("etu.dylan")))
+                .andExpect(content().string(containsString("Candidature jusqu'au")))
+                .andExpect(content().string(containsString(limite)));
+        mvc.perform(get("/etudiant/offres/" + java.getId()).with(en("etu.dylan")))
+                .andExpect(content().string(containsString("Date limite de candidature")))
+                .andExpect(content().string(containsString("Vous pouvez candidater jusqu'au")))
+                .andExpect(content().string(containsString(limite)));
+    }
+
+    @Test
+    void uneOffreDontLaDateLimiteEstPasseeDisparaitPourLEtudiant() throws Exception {
+        Long expiree = donnees.offre(OFFRE_EXPIREE).getId();
+        mvc.perform(get("/etudiant/offres").with(en("etu.alice")))
+                .andExpect(content().string(not(containsString(OFFRE_EXPIREE))))
+                .andExpect(content().string(containsString("2 offre(s)")));
+        mvc.perform(get("/etudiant/offres").param("lieu", "marseille").with(en("etu.alice")))
+                .andExpect(content().string(containsString("0 offre(s)")));
+        mvc.perform(get("/etudiant/offres/" + expiree).with(en("etu.dylan"))).andExpect(status().isForbidden());
+        mvc.perform(post("/etudiant/offres/" + expiree + "/candidater").with(en("etu.dylan")).with(csrf())
+                        .param("lettreMotivation", "Trop tard ?"))
+                .andExpect(redirectedUrl("/etudiant/offres"))
+                .andExpect(flash().attribute(ERREUR, containsString("date limite")));
+        assertThat(candidatures.findAll()).noneMatch(c -> c.getOffre().getId().equals(expiree)
+                && c.getEtudiant().getIdentifiant().equals("etu.dylan"));
+    }
+
+    @Test
+    void lesCandidaturesDejaDeposeesSurUneOffreExpireeRestentTraitees() throws Exception {
+        Long aliceExpiree = donnees.candidature("etu.alice", OFFRE_EXPIREE).getId();
+        mvc.perform(get("/etudiant/candidatures").with(en("etu.alice")))
+                .andExpect(content().string(containsString(OFFRE_EXPIREE)));
+        mvc.perform(get("/etudiant/candidatures/" + aliceExpiree).with(en("etu.alice")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("(dépassée)")))
+                .andExpect(content().string(containsString("Retirer ma candidature")));
+        mvc.perform(post("/tuteur/candidatures/" + aliceExpiree + "/en-etude").with(en("tuteur.nebula")).with(csrf()))
+                .andExpect(flash().attributeExists(SUCCES));
+        mvc.perform(post("/tuteur/candidatures/" + aliceExpiree + "/retenir").with(en("tuteur.nebula")).with(csrf()))
+                .andExpect(flash().attributeExists(SUCCES));
+        assertThat(candidatures.findById(aliceExpiree).orElseThrow().getStatut()).isEqualTo(StatutCandidature.RETENUE);
+    }
+
+    @Test
+    void leTuteurEtLeResponsableVoientLOffreExpireeAvecSaDateLimite() throws Exception {
+        Offre expiree = donnees.offre(OFFRE_EXPIREE);
+        String limite = expiree.getDateLimite().format(JJ_MM_AAAA);
+        mvc.perform(get("/tuteur/offres").with(en("tuteur.nebula")))
+                .andExpect(content().string(containsString(OFFRE_EXPIREE)))
+                .andExpect(content().string(containsString("Date limite")))
+                .andExpect(content().string(containsString(limite)))
+                .andExpect(content().string(containsString("(dépassée)")));
+        mvc.perform(get("/tuteur/offres/" + expiree.getId()).with(en("tuteur.nebula")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(limite)))
+                .andExpect(content().string(containsString("Alice Martin")));
+        mvc.perform(get("/responsable/offres").with(en("resp.info")))
+                .andExpect(content().string(containsString(OFFRE_EXPIREE)))
+                .andExpect(content().string(containsString(limite)));
+        mvc.perform(get("/responsable/offres/" + expiree.getId()).with(en("resp.info")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Date limite de candidature")))
+                .andExpect(content().string(containsString("(dépassée)")));
     }
 }

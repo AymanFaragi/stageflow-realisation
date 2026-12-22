@@ -147,3 +147,4 @@ input, select, textarea {
 .indicateur h2 { font-size: 1rem; color: var(--texte-doux); }
 .indicateur .valeur { font-size: 2rem; font-weight: 700; margin: 0; }
 .deux-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1.5rem; }
+.date-depassee { color: var(--erreur-texte); }

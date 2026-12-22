@@ -4,6 +4,7 @@ import fr.stageflow.domain.Candidature;
 import fr.stageflow.domain.Offre;
 import fr.stageflow.domain.Utilisateur;
 import fr.stageflow.service.CandidatureService;
+import fr.stageflow.service.CandidaturesClosesException;
 import fr.stageflow.service.OffreService;
 import fr.stageflow.service.RegleMetierException;
 import jakarta.validation.Valid;
@@ -61,6 +62,10 @@ public class EtudiantController {
             Candidature candidature = candidatureService.candidater(acteur, id, form.getLettreMotivation());
             attributs.addFlashAttribute(Messages.SUCCES, "Candidature envoyée.");
             return REDIRECTION_CANDIDATURE + candidature.getId();
+        } catch (CandidaturesClosesException e) {
+            // l'offre n'est plus visible par l'étudiant : retour à la liste avec le motif
+            attributs.addFlashAttribute(Messages.ERREUR, e.getMessage());
+            return "redirect:/etudiant/offres";
         } catch (RegleMetierException e) {
             erreurs.reject("regle", e.getMessage());
             return afficherOffre(acteur, id, model, form);

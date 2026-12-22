@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Supplier;
@@ -76,7 +77,7 @@ public class OffreService {
 
     public Offre soumettre(Utilisateur tuteur, Long offreId) {
         Offre offre = consulterPourTuteur(tuteur, offreId);
-        StatutOffre ancien = executer(offre::soumettre);
+        StatutOffre ancien = executer(() -> offre.soumettre(aujourdhui()));
         historique.tracerOffre(offre, ancien, tuteur, null);
         return offre;
     }
@@ -98,7 +99,7 @@ public class OffreService {
 
     public Offre publier(Utilisateur responsable, Long offreId) {
         Offre offre = consulterPourResponsable(responsable, offreId);
-        StatutOffre ancien = executer(() -> offre.changerStatut(StatutOffre.PUBLIEE));
+        StatutOffre ancien = executer(() -> offre.publier(aujourdhui()));
         historique.tracerOffre(offre, ancien, responsable, null);
         return offre;
     }
@@ -120,18 +121,20 @@ public class OffreService {
     // ----- Étudiant -----
 
     /**
-     * Offres publiées de la filière de l'étudiant, filtrées par mot-clé et par lieu (EF-05).
+     * Offres publiées de la filière de l'étudiant dont la date limite de candidature n'est pas passée,
+     * filtrées par mot-clé et par lieu (EF-05).
      */
     @Transactional(readOnly = true)
     public List<Offre> rechercherPourEtudiant(Utilisateur etudiant, String motCle, String lieu) {
         acces.exigerRole(etudiant, Role.ETUDIANT);
-        return offres.rechercher(etudiant.getFiliere(), StatutOffre.PUBLIEE, normaliser(motCle), normaliser(lieu));
+        return offres.rechercher(etudiant.getFiliere(), StatutOffre.PUBLIEE, normaliser(motCle), normaliser(lieu),
+                aujourdhui());
     }
 
     @Transactional(readOnly = true)
     public Offre consulterPourEtudiant(Utilisateur etudiant, Long offreId) {
         Offre offre = charger(offreId);
-        acces.exigerOffreVisibleParEtudiant(etudiant, offre);
+        acces.exigerOffreVisibleParEtudiant(etudiant, offre, aujourdhui());
         return offre;
     }
 
@@ -145,6 +148,11 @@ public class OffreService {
     @Transactional(readOnly = true)
     public List<Filiere> filieres() {
         return filieres.findAllByOrderByNomAsc();
+    }
+
+    /** Date du jour selon l'horloge de l'application (fuseau du serveur). */
+    public LocalDate aujourdhui() {
+        return LocalDate.now(horloge);
     }
 
     private Offre charger(Long offreId) {
@@ -164,7 +172,7 @@ public class OffreService {
         int duree = borne(d.dureeSemaines(), "La durée", DUREE_MAX_SEMAINES);
         int postes = borne(d.nombrePostes(), "Le nombre de postes", POSTES_MAX);
         executer(() -> {
-            offre.modifier(titre, description, filiere, duree, lieu, postes);
+            offre.modifier(titre, description, filiere, duree, lieu, postes, d.dateLimite());
             return null;
         });
     }

@@ -28,7 +28,10 @@
                 <span th:text="${o.entreprise.nom}">Entreprise</span> ·
                 <span th:text="${o.lieu}">Lieu</span> ·
                 <span th:text="${o.dureeSemaines} + ' semaine(s)'">12 semaines</span> ·
-                <span th:text="${o.postesRestants} + ' poste(s) disponible(s)'">1 poste</span>
+                <span th:text="${o.postesRestants} + ' poste(s) disponible(s)'">1 poste</span> ·
+                <span>Candidature jusqu'au
+                    <time th:datetime="${o.dateLimite}" th:text="${@dates.jour(o.dateLimite)}">31/01/2027</time>
+                    inclus</span>
             </p>
         </li>
     </ul>

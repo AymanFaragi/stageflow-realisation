@@ -32,20 +32,20 @@ class OffreTest {
     @Test
     void seulUnBrouillonEstModifiable() {
         Offre offre = Fabrique.offre(tuteur, filiere, 1);
-        offre.soumettre();
-        assertThatThrownBy(() -> offre.modifier("T", "D", filiere, 5, "Paris", 1))
+        offre.soumettre(Fabrique.AUJOURDHUI);
+        assertThatThrownBy(() -> offre.modifier("T", "D", filiere, 5, "Paris", 1, Fabrique.DATE_LIMITE))
                 .isInstanceOf(TransitionInterditeException.class);
     }
 
     @Test
     void leRefusRemetEnBrouillonAvecMotifEtLaSoumissionEfface() {
         Offre offre = Fabrique.offre(tuteur, filiere, 1);
-        offre.soumettre();
+        offre.soumettre(Fabrique.AUJOURDHUI);
         StatutOffre ancien = offre.refuser("Trop vague");
         assertThat(ancien).isEqualTo(StatutOffre.SOUMISE);
         assertThat(offre.getStatut()).isEqualTo(StatutOffre.BROUILLON);
         assertThat(offre.getMotifRefus()).isEqualTo("Trop vague");
-        offre.soumettre();
+        offre.soumettre(Fabrique.AUJOURDHUI);
         assertThat(offre.getMotifRefus()).isNull();
     }
 
@@ -61,6 +61,62 @@ class OffreTest {
         assertThatThrownBy(() -> offre.changerStatut(StatutOffre.PUBLIEE))
                 .isInstanceOf(TransitionInterditeException.class)
                 .hasMessageContaining("Brouillon");
+    }
+
+    @Test
+    void laDateLimiteEstObligatoirePourSoumettre() {
+        Offre offre = Fabrique.offre(tuteur, filiere, 1);
+        offre.modifier("T", "D", filiere, 5, "Paris", 1, null);
+        assertThatThrownBy(() -> offre.soumettre(Fabrique.AUJOURDHUI))
+                .isInstanceOf(TransitionInterditeException.class).hasMessageContaining("obligatoire");
+        assertThat(offre.getStatut()).isEqualTo(StatutOffre.BROUILLON);
+    }
+
+    @Test
+    void laDateLimiteNePeutPasEtreDejaPasseeALaSoumission() {
+        Offre offre = Fabrique.offre(tuteur, filiere, 1);
+        offre.modifier("T", "D", filiere, 5, "Paris", 1, Fabrique.AUJOURDHUI.minusDays(1));
+        assertThatThrownBy(() -> offre.soumettre(Fabrique.AUJOURDHUI))
+                .isInstanceOf(TransitionInterditeException.class).hasMessageContaining("déjà passée");
+        // une date limite égale au jour de la soumission est acceptée
+        offre.modifier("T", "D", filiere, 5, "Paris", 1, Fabrique.AUJOURDHUI);
+        assertThat(offre.soumettre(Fabrique.AUJOURDHUI)).isEqualTo(StatutOffre.BROUILLON);
+        assertThat(offre.getDateLimite()).isEqualTo(Fabrique.AUJOURDHUI);
+    }
+
+    @Test
+    void soumettreUneOffreDejaSoumiseResteUneTransitionInterdite() {
+        Offre offre = Fabrique.offre(tuteur, filiere, 1);
+        offre.soumettre(Fabrique.AUJOURDHUI);
+        assertThatThrownBy(() -> offre.soumettre(Fabrique.DATE_LIMITE.plusDays(1)))
+                .isInstanceOf(TransitionInterditeException.class).hasMessageContaining("Soumise");
+    }
+
+    @Test
+    void uneOffreDontLaDateLimiteEstPasseeNePeutPasEtrePubliee() {
+        Offre offre = Fabrique.offre(tuteur, filiere, 1);
+        offre.soumettre(Fabrique.AUJOURDHUI);
+        assertThatThrownBy(() -> offre.publier(Fabrique.DATE_LIMITE.plusDays(1)))
+                .isInstanceOf(TransitionInterditeException.class).hasMessageContaining("date limite");
+        assertThat(offre.publier(Fabrique.DATE_LIMITE)).isEqualTo(StatutOffre.SOUMISE);
+        assertThat(offre.getStatut()).isEqualTo(StatutOffre.PUBLIEE);
+    }
+
+    @Test
+    void lesCandidaturesSontOuvertesJusquALaDateLimiteIncluse() {
+        Offre offre = Fabrique.offrePubliee(tuteur, filiere, 1);
+        assertThat(offre.estExpiree(Fabrique.DATE_LIMITE)).isFalse();
+        assertThat(offre.accepteLesCandidatures(Fabrique.DATE_LIMITE)).isTrue();
+        assertThat(offre.estExpiree(Fabrique.DATE_LIMITE.plusDays(1))).isTrue();
+        assertThat(offre.accepteLesCandidatures(Fabrique.DATE_LIMITE.plusDays(1))).isFalse();
+        assertThat(Fabrique.offre(tuteur, filiere, 1).accepteLesCandidatures(Fabrique.AUJOURDHUI)).isFalse();
+    }
+
+    @Test
+    void uneOffreSansDateLimiteNExpireJamais() {
+        Offre offre = Fabrique.offre(tuteur, filiere, 1);
+        offre.modifier("T", "D", filiere, 5, "Paris", 1, null);
+        assertThat(offre.estExpiree(Fabrique.AUJOURDHUI.plusYears(10))).isFalse();
     }
 
     @Test

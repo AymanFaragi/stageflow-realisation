@@ -3,10 +3,11 @@
 Application web de publication des offres de stage et de suivi des candidatures, jusqu'à
 l'attribution des postes. Elle répond à l'expression du besoin [`besoin.md`](besoin.md).
 
-- **Étudiant** : consulte et recherche les offres publiées de sa filière, candidate, retire une
-  candidature, accepte un stage.
-- **Tuteur entreprise** : crée, modifie et soumet les offres de son entreprise, traite les
-  candidatures reçues.
+- **Étudiant** : consulte et recherche les offres publiées de sa filière dont la date limite de
+  candidature n'est pas passée, candidate (jusqu'à la date limite incluse), retire une candidature,
+  accepte un stage.
+- **Tuteur entreprise** : crée, modifie et soumet les offres de son entreprise (avec leur date
+  limite de candidature), traite les candidatures reçues.
 - **Responsable de filière** : publie ou refuse (avec motif) les offres de sa filière, consulte le
   tableau de bord (offres par statut, candidatures, taux de placement).
 
@@ -51,18 +52,26 @@ Toutes les données sont fictives. **Mot de passe commun à tous les comptes : `
 | `resp.info`       | Responsable de filière | Informatique                                      | Claire Fontaine |
 | `resp.gea`        | Responsable de filière | Gestion des entreprises et des administrations    | Marc Leroux     |
 
-Situation de départ (créée via les services métier, l'historique est donc cohérent) :
+Situation de départ (créée via les services métier, l'historique est donc cohérent). Les dates
+limites sont calculées à partir du jour du démarrage (J) :
 
-| Offre                               | Entreprise    | Filière | Statut    | Candidatures                                     |
-|-------------------------------------|---------------|---------|-----------|--------------------------------------------------|
-| Développeur Java / Spring (2 postes)| Nébula        | INFO    | Publiée   | Alice (soumise), Bruno (retenue), Chloé (retirée) |
-| Analyste de données junior          | Comptoir      | INFO    | Publiée   | Alice (en étude), Dylan (refusée)                |
-| Support informatique utilisateurs   | Comptoir      | INFO    | Pourvue   | Chloé (acceptée)                                 |
-| Administrateur systèmes Linux       | Nébula        | INFO    | Soumise   | —                                                |
-| Application mobile de réservation   | Nébula        | INFO    | Brouillon | —                                                |
-| Assistant comptable (2 postes)      | Comptoir      | GEA     | Publiée   | Emma (soumise)                                   |
-| Assistant contrôle de gestion       | Nébula        | GEA     | Soumise   | —                                                |
-| Chargé de communication             | Comptoir      | GEA     | Brouillon (refusée avec motif) | —                           |
+| Offre                               | Entreprise    | Filière | Statut    | Date limite | Candidatures                                     |
+|-------------------------------------|---------------|---------|-----------|-------------|--------------------------------------------------|
+| Développeur Java / Spring (2 postes)| Nébula        | INFO    | Publiée   | J + 30      | Alice (soumise), Bruno (retenue), Chloé (retirée) |
+| Analyste de données junior          | Comptoir      | INFO    | Publiée   | J + 21      | Alice (en étude), Dylan (refusée)                |
+| **Intégrateur web accessible**      | Nébula        | INFO    | Publiée   | **J − 10 (passée)** | Alice (soumise, toujours active)        |
+| Support informatique utilisateurs   | Comptoir      | INFO    | Pourvue   | J + 14      | Chloé (acceptée)                                 |
+| Administrateur systèmes Linux       | Nébula        | INFO    | Soumise   | J + 45      | —                                                |
+| Application mobile de réservation   | Nébula        | INFO    | Brouillon | J + 60      | —                                                |
+| Assistant comptable (2 postes)      | Comptoir      | GEA     | Publiée   | J + 30      | Emma (soumise)                                   |
+| Assistant contrôle de gestion       | Nébula        | GEA     | Soumise   | J + 40      | —                                                |
+| Chargé de communication             | Comptoir      | GEA     | Brouillon (refusée avec motif) | J + 50 | —                                 |
+
+L'offre « Intégrateur web accessible » a été créée, soumise, publiée et a reçu la candidature
+d'Alice il y a 40 jours, quand sa date limite était encore à venir (voir l'interprétation 20) : elle
+n'apparaît plus aux étudiants (Alice, connectée, ne la voit plus dans les offres mais retrouve sa
+candidature dans « Mes candidatures »), alors que `tuteur.nebula` et `resp.info` la voient avec la
+mention « (dépassée) » et que la candidature d'Alice peut toujours être traitée.
 
 Taux de placement initial : Informatique 25 % (1/4), GEA 0 %.
 
@@ -77,16 +86,16 @@ Taux de placement initial : Informatique 25 % (1/4), GEA 0 %.
 
 | Type          | Classes                                                                     | Contenu |
 |---------------|-----------------------------------------------------------------------------|---------|
-| Unitaires     | `domain/*Test`, `service/*ServiceTest`, `ControleAccesTest`                  | Cycles de vie des statuts, règles EF-03 à EF-10, contrôles d'accès |
-| Intégration   | `SecuriteIntegrationTest`, `PagesIntegrationTest`, `ParcoursMetierIntegrationTest` | Connexion, matrice des droits (403), CSRF, formulaires, historisation en base, tableau de bord |
-| Bout en bout  | `e2e/ParcoursCompletE2ETest`                                                 | Parcours complet tuteur → responsable → étudiant → tuteur → étudiant → tableau de bord, accès refusés, utilisation au clavier |
+| Unitaires     | `domain/*Test`, `service/*ServiceTest`, `ControleAccesTest`                  | Cycles de vie des statuts, règles EF-03 à EF-10, date limite (obligatoire et non passée à la soumission, candidature jusqu'au jour inclus, offre masquée ensuite), contrôles d'accès |
+| Intégration   | `SecuriteIntegrationTest`, `PagesIntegrationTest`, `ParcoursMetierIntegrationTest` | Connexion, matrice des droits (403), CSRF, formulaires (dont la date limite), historisation en base, tableau de bord, offre de démonstration à date limite passée |
+| Bout en bout  | `e2e/ParcoursCompletE2ETest`                                                 | Parcours complet tuteur → responsable → étudiant → tuteur → étudiant → tableau de bord (avec saisie et affichage de la date limite), offre expirée invisible pour l'étudiant, accès refusés, utilisation au clavier |
 
 Le test E2E utilise HtmlUnit (navigateur Java sans interface) : aucun navigateur ni pilote n'est à
 installer.
 
 Rapport de couverture : `target/site/jacoco/index.html`. `./mvnw verify` échoue si la couverture
 des lignes ou des branches des paquets métier `fr.stageflow.domain` et `fr.stageflow.service` est
-inférieure à 60 % (ENF-02). Couverture constatée : ~100 % des lignes du paquet `service`, ~94 % du
+inférieure à 60 % (ENF-02). Couverture constatée : 100 % des lignes du paquet `service`, ~94 % du
 paquet `domain`.
 
 ### SonarQube
@@ -189,6 +198,42 @@ Le besoin laisse certains points ouverts ; voici les choix faits (sans pouvoir c
     5 000 caractères maximum.
 13. **Démarrage en une commande (ENF-03)** : `./mvnw spring-boot:run` (le JDK 21 est le seul
     prérequis). La base H2 en mémoire repart des données de démonstration à chaque démarrage.
+
+### Date limite de candidature (changement C-01)
+
+14. **Saisie** : la date limite est un jour (sans heure), saisi par le tuteur dans le formulaire de
+    l'offre. Elle est **facultative pour enregistrer un brouillon** (comme un brouillon peut être
+    incomplet vis-à-vis de la soumission) mais **obligatoire pour soumettre** l'offre. À la
+    soumission (y compris une nouvelle soumission après refus), elle doit être égale ou postérieure
+    au jour courant ; sinon la soumission est refusée avec un message et l'offre reste en brouillon.
+    Comme le reste de l'offre, elle n'est modifiable qu'en brouillon.
+15. **Jour courant** : date de l'horloge du serveur (fuseau du serveur). « Jusqu'à la date limite
+    incluse » signifie que l'on peut candidater jusqu'à 23 h 59 le jour de la date limite ; l'offre
+    est « dépassée » à partir du lendemain.
+16. **Publication** : un responsable ne peut pas publier une offre soumise dont la date limite est
+    passée entre-temps (elle serait aussitôt invisible) ; il peut la refuser avec un motif pour que le
+    tuteur corrige la date. Cette règle ajoutée est la conséquence la plus cohérente du changement.
+17. **Visibilité pour l'étudiant** : une offre dépassée disparaît de la liste et de la recherche
+    (EF-05), et sa page de détail lui est refusée (403), comme pour une offre pourvue. Ses
+    candidatures sur cette offre restent consultables dans « Mes candidatures », où la date limite
+    est affichée avec la mention « (dépassée) ». Une tentative de candidature sur une offre dépassée
+    (par exemple formulaire ouvert avant minuit) est refusée et l'étudiant est renvoyé à la liste
+    des offres avec le message d'erreur.
+18. **Candidatures déjà déposées** : la date limite ne concerne que les *nouvelles* candidatures.
+    Passage en étude, retenue, refus, retrait, acceptation (et passage de l'offre à « pourvue »)
+    fonctionnent comme avant, même après la date limite. Une offre dépassée reste « publiée » : la
+    date limite n'ajoute pas de statut et ne change pas le tableau de bord (EF-10).
+19. **Tuteur et responsable** : la date limite est affichée dans leurs listes d'offres et sur le
+    détail de l'offre, avec la mention « (dépassée) » une fois passée. Elle est aussi affichée à
+    l'étudiant dans la liste des offres (« Candidature jusqu'au … inclus ») et sur l'offre.
+20. **Données de démonstration** : toutes les offres ont une date limite relative au jour du
+    démarrage, pour que la démonstration reste valable quelle que soit la date. L'offre à date
+    limite passée est créée via les services métier avec une horloge reculée de 40 jours, ce qui
+    respecte la règle de soumission et date l'historique de façon cohérente.
+21. **Offres sans date limite** : seules des offres créées avant ce changement dans une base
+    PostgreSQL existante (`ddl-auto=update`, colonne `date_limite` ajoutée vide) peuvent en être
+    dépourvues. Elles sont traitées comme sans échéance (toujours visibles si publiées) et affichées
+    « Non renseignée » ; un brouillon sans date ne peut pas être soumis.
 
 ## Dépannage
 

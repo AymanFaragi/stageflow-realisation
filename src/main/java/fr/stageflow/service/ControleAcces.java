@@ -7,6 +7,8 @@ import fr.stageflow.domain.StatutOffre;
 import fr.stageflow.domain.Utilisateur;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDate;
+
 /**
  * Vérifications d'autorisation au niveau des objets métier (EF-02, ENF-01).
  * Elles complètent les règles par URL de Spring Security et sont appelées par
@@ -39,10 +41,11 @@ public class ControleAcces {
         }
     }
 
-    /** Un étudiant ne voit que les offres publiées de sa filière. */
-    public void exigerOffreVisibleParEtudiant(Utilisateur acteur, Offre offre) {
+    /** Un étudiant ne voit que les offres publiées de sa filière dont la date limite n'est pas passée. */
+    public void exigerOffreVisibleParEtudiant(Utilisateur acteur, Offre offre, LocalDate aujourdhui) {
         exigerRole(acteur, Role.ETUDIANT);
-        if (offre.getStatut() != StatutOffre.PUBLIEE || !offre.getFiliere().equals(acteur.getFiliere())) {
+        if (offre.getStatut() != StatutOffre.PUBLIEE || offre.estExpiree(aujourdhui)
+                || !offre.getFiliere().equals(acteur.getFiliere())) {
             throw new AccesRefuseException(REFUS);
         }
     }
