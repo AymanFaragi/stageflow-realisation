@@ -1,0 +1,1447 @@
+ ▐▛███▛█   Claude Code v2.1.353
+▝▜██████▀  Opus 5.5 · Claude Pro
+ ▝▝   ▝▝   C:\adil\GITH\stageflow-oneshot-AQ-C01
+
+⚠ Safe mode: all customizations are off (CLAUDE.md, skills, plugins, hooks, MCP, agents, and more)
+  Restart without --safe-mode to turn customizations back on
+
+  ✉ You've got mail · a letter from the Claude Code team · /letter to open
+
+▎ Talk with Claude out loud · /voice call
+
+❯ /model                                                                        
+  ⎿  Set model to Opus 5.5 and saved as your default for new sessions
+
+❯ Le client demande un changement de l'application StageFlow Lite. Le voici, à  
+  appliquer intégralement :                                                     
+                                                                                
+  Chaque offre de stage porte désormais une date limite de candidature, saisie  
+  par le tuteur avec les autres                                                 
+  informations de l'offre (EF-03). Elle est obligatoire pour soumettre l'offre, 
+  et elle ne peut pas être déjà                                                 
+  passée au moment de la soumission.                                            
+                                                                                
+  Un étudiant peut candidater jusqu'à la date limite incluse. La date limite    
+  est affichée à l'étudiant sur l'offre.                                        
+                                                                                
+  Une fois la date limite passée, l'offre n'apparaît plus parmi les offres que  
+  l'étudiant consulte ou recherche                                              
+  (EF-05), et toute nouvelle candidature est refusée (EF-06). Les candidatures  
+  déjà déposées continuent d'être                                               
+  traitées normalement (EF-07 à EF-09). Le tuteur et le responsable voient      
+  toujours l'offre, avec sa date limite.                                        
+                                                                                
+  Les offres de démonstration reçoivent une date limite. Au moins une offre     
+  publiée de démonstration a une date                                           
+  limite déjà passée et a reçu une candidature encore active.                   
+                                                                                
+  Modifie l'application, ses données de démonstration, ses tests et son         
+  README.md en conséquence. Ce qui n'est                                        
+  pas concerné par ce changement doit continuer de fonctionner comme avant.     
+  Travaille de manière autonome jusqu'à ce que le changement soit complet. Ne   
+  me pose aucune question : si un                                               
+  point est ambigu, choisis l'interprétation la plus raisonnable et note-la     
+  dans le README.md. Ne modifie jamais                                          
+  besoin.md.                                                                    
+  Quand tu as terminé, écris exactement la ligne : FIN DU CHANGEMENT.           
+
+  Read 1 file, ran 6 shell commands · 1 failed (ctrl+o to expand)
+
+● Je lis les templates et le reste des tests pour placer la date limite partout
+  où il faut.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Je modifie maintenant le domaine (Offre).
+
+● Bash(cd /c/adil/GITH/stageflow-oneshot-AQ-C01/src/main/java/fr/stageflow &&
+      python - <<'EOF'
+      import re…)
+  ⎿  ./domain/Offre.java:163:        return changerStatut(StatutOffre.PUBLI
+     EE);
+     ./service/OffreService.java:101:        StatutOffre ancien = executer(
+     … +29 lines (ctrl+o to expand)
+  ⎿  Updated src\main\java\fr\stageflow\domain\Offre.java +55 -2
+      12  import jakarta.persistence.Version;
+      13 
+      14  import java.time.Instant;
+      15 +import java.time.LocalDate;                                    
+      16 
+      17  /**
+      18   * Offre de stage publiée par un tuteur pour une filière.
+     ...
+      54      @Column(nullable = false, length = 20)
+      55      private StatutOffre statut;
+      56 
+      57 +    /**                                                        
+      58 +     * Date limite de candidature (incluse). Facultative en bro
+         +uillon, obligatoire pour soumettre.                            
+      59 +     */                                                        
+      60 +    @Column(name = "date_limite")                              
+      61 +    private LocalDate dateLimite;                              
+      62 +                                                               
+      63      @Column(name = "motif_refus", length = 1000)
+      64      private String motifRefus;
+      65 
+     ...
+      87       * Met à jour le contenu de l'offre ; seule une offre en br
+          ouillon est modifiable.
+      88       */
+      89      public void modifier(String titre, String description, Fili
+          ere filiere, int dureeSemaines,
+      83 -                         String lieu, int nombrePostes) {      
+      90 +                         String lieu, int nombrePostes, LocalDa
+         +te dateLimite) {                                               
+      91          if (statut != StatutOffre.BROUILLON) {
+      92              throw new TransitionInterditeException("Seule une o
+          ffre en brouillon peut être modifiée.");
+      93          }
+     ...
+       97          this.dureeSemaines = dureeSemaines;
+       98          this.lieu = lieu;
+       99          this.nombrePostes = nombrePostes;
+      100 +        this.dateLimite = dateLimite;                         
+      101      }
+      102 
+      103      /**
+     ...
+      130 
+      131      /**
+      132       * Soumission par le tuteur ; efface un éventuel motif de
+           refus précédent.
+      133 +     * La date limite de candidature est obligatoire et ne doi
+          +t pas être déjà passée.                                       
+      134 +     *                                                        
+      135 +     * @param aujourdhui date du jour                         
+     … +59 lines (ctrl+o to expand)
+
+● Now services, repository, access control, form.
+
+● Bash(python - <<'EOF'
+      def edit(p, pairs):…)
+  ⎿  package fr.stageflow.service;
+
+     /**
+     … +11 lines (ctrl+o to expand)
+  ⎿  Updated src\main\java\fr\stageflow\service\DonneesOffre.java +4 -2
+       1  package fr.stageflow.service;
+       2 
+       3 +import java.time.LocalDate;                                    
+       4 +                                                               
+       5  /**
+       4 - * Contenu saisi d'une offre (EF-03).                          
+       6 + * Contenu saisi d'une offre (EF-03), dont la date limite de ca
+         +ndidature (incluse).                                           
+       7   */
+       8  public record DonneesOffre(String titre, String description, Lo
+          ng filiereId, Integer dureeSemaines,
+       7 -                           String lieu, Integer nombrePostes) {
+       9 +                           String lieu, Integer nombrePostes, L
+         +ocalDate dateLimite) {                                         
+      10  }
+  ⎿  Updated src\main\java\fr\stageflow\repository\OffreRepository.java +6
+     -2
+       8  import org.springframework.data.jpa.repository.Query;
+       9  import org.springframework.data.repository.query.Param;
+      10 
+      11 +import java.time.LocalDate;                                    
+      12  import java.util.List;
+      13 
+      14  public interface OffreRepository extends JpaRepository<Offre, L
+          ong> {
+     ...
+      21 
+      22      /**
+      23       * Recherche des offres d'une filière dans un statut donné,
+           par mot-clé (titre ou description)
+      23 -     * et par lieu ; un critère vide est ignoré. La comparaison
+         - ignore la casse.                                              
+      24 +     * et par lieu ; un critère vide est ignoré. La comparaison
+         + ignore la casse. Les offres dont la                           
+      25 +     * date limite de candidature est antérieure à {@code aujou
+         +rdhui} sont exclues.                                           
+      26       */
+      27      @Query("""
+      28              select o from Offre o
+      29              where o.filiere = :filiere and o.statut = :statut
+      30 +              and (o.dateLimite is null or o.dateLimite >= :auj
+         +ourdhui)                                                       
+      31                and (:motCle = '' or lower(o.titre) like concat('
+          %', :motCle, '%')
+      32                     or lower(o.description) like concat('%', :mo
+          tCle, '%'))
+      33                and (:lieu = '' or lower(o.lieu) like concat('%',
+           :lieu, '%'))
+     ...
+      36      List<Offre> rechercher(@Param("filiere") Filiere filiere,
+      37                             @Param("statut") StatutOffre statut,
+      38                             @Param("motCle") String motCle,
+      36 -                           @Param("lieu") String lieu);        
+      39 +                           @Param("lieu") String lieu,         
+      40 +                           @Param("aujourdhui") LocalDate aujou
+         +rdhui);                                                        
+      41  }
+  ⎿  Updated src\main\java\fr\stageflow\service\ControleAcces.java +6 -3
+       7  import fr.stageflow.domain.Utilisateur;
+       8  import org.springframework.stereotype.Component;
+       9 
+      10 +import java.time.LocalDate;                                    
+      11 +                                                               
+      12  /**
+      13   * Vérifications d'autorisation au niveau des objets métier (EF
+          -02, ENF-01).
+      14   * Elles complètent les règles par URL de Spring Security et so
+          nt appelées par
+     ...
+      41          }
+      42      }
+      43 
+      42 -    /** Un étudiant ne voit que les offres publiées de sa filiè
+         -re. */                                                         
+      43 -    public void exigerOffreVisibleParEtudiant(Utilisateur acteu
+         -r, Offre offre) {                                              
+      44 +    /** Un étudiant ne voit que les offres publiées de sa filiè
+         +re dont la date limite n'est pas passée. */                    
+      45 +    public void exigerOffreVisibleParEtudiant(Utilisateur acteu
+         +r, Offre offre, LocalDate aujourdhui) {                        
+      46          exigerRole(acteur, Role.ETUDIANT);
+      45 -        if (offre.getStatut() != StatutOffre.PUBLIEE || !offre.
+         -getFiliere().equals(acteur.getFiliere())) {                    
+      47 +        if (offre.getStatut() != StatutOffre.PUBLIEE || offre.e
+         +stExpiree(aujourdhui)                                          
+      48 +                || !offre.getFiliere().equals(acteur.getFiliere
+         +())) {                                                         
+      49              throw new AccesRefuseException(REFUS);
+      50          }
+      51      }
+  ⎿  Updated src\main\java\fr\stageflow\service\OffreService.java +14 -6
+      15 
+      16  import java.time.Clock;
+      17  import java.time.Instant;
+      18 +import java.time.LocalDate;                                    
+      19  import java.util.List;
+      20  import java.util.Locale;
+      21  import java.util.function.Supplier;
+     ...
+      77 
+      78      public Offre soumettre(Utilisateur tuteur, Long offreId) {
+      79          Offre offre = consulterPourTuteur(tuteur, offreId);
+      79 -        StatutOffre ancien = executer(offre::soumettre);       
+      80 +        StatutOffre ancien = executer(() -> offre.soumettre(auj
+         +ourdhui()));                                                   
+      81          historique.tracerOffre(offre, ancien, tuteur, null);
+      82          return offre;
+      83      }
+     ...
+       99 
+      100      public Offre publier(Utilisateur responsable, Long offreId
+           ) {
+      101          Offre offre = consulterPourResponsable(responsable, of
+           freId);
+      101 -        StatutOffre ancien = executer(() -> offre.changerStatu
+          -t(StatutOffre.PUBLIEE));                                      
+      102 +        StatutOffre ancien = executer(() -> offre.publier(aujo
+          +urdhui()));                                                   
+      103          historique.tracerOffre(offre, ancien, responsable, nul
+           l);
+      104          return offre;
+      105      }
+     ...
+      121      // ----- Étudiant -----
+      122 
+      123      /**
+      123 -     * Offres publiées de la filière de l'étudiant, filtrées p
+          -ar mot-clé et par lieu (EF-05).                               
+      124 +     * Offres publiées de la filière de l'étudiant dont la dat
+          +e limite de candidature n'est pas passée,                     
+      125 +     * filtrées par mot-clé et par lieu (EF-05).              
+      126       */
+      127      @Transactional(readOnly = true)
+      128      public List<Offre> rechercherPourEtudiant(Utilisateur etud
+           iant, String motCle, String lieu) {
+      129          acces.exigerRole(etudiant, Role.ETUDIANT);
+      128 -        return offres.rechercher(etudiant.getFiliere(), Statut
+          -Offre.PUBLIEE, normaliser(motCle), normaliser(lieu));         
+      130 +        return offres.rechercher(etudiant.getFiliere(), Statut
+          +Offre.PUBLIEE, normaliser(motCle), normaliser(lieu),          
+      131 +                aujourdhui());                                
+      132      }
+      133 
+      134      @Transactional(readOnly = true)
+      135      public Offre consulterPourEtudiant(Utilisateur etudiant, L
+           ong offreId) {
+     … +25 lines (ctrl+o to expand)
+  ⎿  Updated src\main\java\fr\stageflow\service\CandidatureService.java +6
+     -1
+      15 
+      16  import java.time.Clock;
+      17  import java.time.Instant;
+      18 +import java.time.LocalDate;                                    
+      19  import java.util.List;
+      20 
+      21  /**
+     ...
+      50      // ----- Étudiant -----
+      51 
+      52      /**
+      52 -     * Dépôt d'une candidature (EF-06, RG-03).                 
+      53 +     * Dépôt d'une candidature (EF-06, RG-03), possible jusqu'à
+         + la date limite de l'offre incluse.                            
+      54       */
+      55      public Candidature candidater(Utilisateur etudiant, Long of
+          freId, String lettre) {
+      56          acces.exigerRole(etudiant, Role.ETUDIANT);
+     ...
+      62          if (offre.getStatut() != StatutOffre.PUBLIEE) {
+      63              throw new RegleMetierException("On ne peut candidat
+          er qu'à une offre publiée.");
+      64          }
+      65 +        if (offre.estExpiree(LocalDate.now(horloge))) {        
+      66 +            throw new CandidaturesClosesException("La date limi
+         +te de candidature de cette offre est passée : "                
+      67 +                    + "elle n'accepte plus de nouvelles candida
+         +tures.");                                                      
+      68 +        }                                                      
+      69          String texte = lettre == null ? "" : lettre.strip();
+      70          if (texte.isEmpty()) {
+      71              throw new RegleMetierException("La lettre de motiva
+          tion est obligatoire.");
+
+● Bash(cat > service/CandidaturesClosesException.java <<'EOF'
+      package fr.stageflow.service;…)
+  ⎿  13:    static final String ERREUR = "erreur";
+     24:            attributs.addFlashAttribute(ERREUR, e.getMessage());
+     26:            attributs.addFlashAttribute(ERREUR, CONFLIT);
+  ⎿  Created
+     src\main\java\fr\stageflow\service\CandidaturesClosesException.java
+     +13
+       1 +package fr.stageflow.service;                                  
+       2 +                                                               
+       3 +/**                                                            
+       4 + * Candidature refusée parce que la date limite de candidature 
+         +de l'offre est passée (EF-06).                                 
+       5 + */                                                            
+       6 +public class CandidaturesClosesException extends RegleMetierExc
+         +eption {                                                       
+       7 +                                                               
+       8 +    private static final long serialVersionUID = 1L;           
+       9 +                                                               
+      10 +    public CandidaturesClosesException(String message) {       
+      11 +        super(message);                                        
+      12 +    }                                                          
+      13 +}                                                              
+  ⎿  Updated src\main\java\fr\stageflow\web\OffreForm.java +17 -1
+       7  import jakarta.validation.constraints.NotBlank;
+       8  import jakarta.validation.constraints.NotNull;
+       9  import jakarta.validation.constraints.Size;
+      10 +import org.springframework.format.annotation.DateTimeFormat;   
+      11 
+      12 +import java.time.LocalDate;                                    
+      13 +                                                               
+      14  /**
+      15   * Formulaire de création et de modification d'une offre (EF-03
+          ).
+      16   */
+     ...
+      41      @Max(value = 50, message = "Le nombre de postes ne doit pas
+           dépasser 50.")
+      42      private Integer nombrePostes;
+      43 
+      44 +    /** Facultative pour enregistrer un brouillon, obligatoire 
+         +(et non passée) pour soumettre l'offre. */                     
+      45 +    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)             
+      46 +    private LocalDate dateLimite;                              
+      47 +                                                               
+      48      public static OffreForm depuis(Offre offre) {
+      49          OffreForm form = new OffreForm();
+      50          form.titre = offre.getTitre();
+     ...
+      53          form.dureeSemaines = offre.getDureeSemaines();
+      54          form.lieu = offre.getLieu();
+      55          form.nombrePostes = offre.getNombrePostes();
+      56 +        form.dateLimite = offre.getDateLimite();               
+      57          return form;
+      58      }
+      59 
+      60      public DonneesOffre versDonnees() {
+      53 -        return new DonneesOffre(titre, description, filiereId, 
+         -dureeSemaines, lieu, nombrePostes);                            
+      61 +        return new DonneesOffre(titre, description, filiereId, 
+         +dureeSemaines, lieu, nombrePostes, dateLimite);                
+      62      }
+      63 
+      64      public String getTitre() {
+     ...
+      108      public void setNombrePostes(Integer nombrePostes) {
+      109          this.nombrePostes = nombrePostes;
+      110      }
+      111 +                                                              
+      112 +    public LocalDate getDateLimite() {                        
+      113 +        return dateLimite;                                    
+      114 +    }                                                         
+     … +5 lines (ctrl+o to expand)
+  ⎿  Updated src\main\java\fr\stageflow\web\EtudiantController.java +5
+       4  import fr.stageflow.domain.Offre;
+       5  import fr.stageflow.domain.Utilisateur;
+       6  import fr.stageflow.service.CandidatureService;
+       7 +import fr.stageflow.service.CandidaturesClosesException;       
+       8  import fr.stageflow.service.OffreService;
+       9  import fr.stageflow.service.RegleMetierException;
+      10  import jakarta.validation.Valid;
+     ...
+      62              Candidature candidature = candidatureService.candid
+          ater(acteur, id, form.getLettreMotivation());
+      63              attributs.addFlashAttribute(Messages.SUCCES, "Candi
+          dature envoyée.");
+      64              return REDIRECTION_CANDIDATURE + candidature.getId(
+          );
+      65 +        } catch (CandidaturesClosesException e) {              
+      66 +            // l'offre n'est plus visible par l'étudiant : reto
+         +ur à la liste avec le motif                                    
+      67 +            attributs.addFlashAttribute(Messages.ERREUR, e.getM
+         +essage());                                                     
+      68 +            return "redirect:/etudiant/offres";                
+      69          } catch (RegleMetierException e) {
+      70              erreurs.reject("regle", e.getMessage());
+      71              return afficherOffre(acteur, id, model, form);
+  ⎿  Updated src\main\java\fr\stageflow\web\FormatDates.java +15
+       4 
+       5  import java.time.Clock;
+       6  import java.time.Instant;
+       7 +import java.time.LocalDate;                                    
+       8  import java.time.format.DateTimeFormatter;
+       9  import java.util.Locale;
+      10 
+     ...
+      14  @Component("dates")
+      15  public class FormatDates {
+      16 
+      17 +    private static final DateTimeFormatter FORMAT_JOUR = DateTi
+         +meFormatter.ofPattern("dd/MM/yyyy", Locale.FRANCE);            
+      18 +                                                               
+      19      private final DateTimeFormatter formateur;
+      20 +    private final Clock horloge;                               
+      21 
+      22      public FormatDates(Clock horloge) {
+      23 +        this.horloge = horloge;                                
+      24          this.formateur = DateTimeFormatter.ofPattern("dd/MM/yyy
+          y 'à' HH:mm", Locale.FRANCE)
+      25                  .withZone(horloge.getZone());
+      26      }
+     ...
+      28      public String format(Instant instant) {
+      29          return instant == null ? "" : formateur.format(instant)
+          ;
+      30      }
+      31 +                                                               
+      32 +    /** Formate une date (jour) : {@code 31/01/2027}. */       
+      33 +    public String jour(LocalDate date) {                       
+      34 +        return date == null ? "" : FORMAT_JOUR.format(date);   
+      35 +    }                                                          
+      36 +                                                               
+      37 +    /** Date du jour selon l'horloge de l'application. */      
+      38 +    public LocalDate aujourdhui() {                            
+      39 +        return LocalDate.now(horloge);                         
+      40 +    }                                                          
+      41  }
+
+● Templates next.
+
+● Bash(cd /c/adil/GITH/stageflow-oneshot-AQ-C01/src/main/resources/templates &&
+      python - <<'EOF'
+      def edit(p, pairs):…)
+  ⎿  114:.aide { color: var(--texte-doux); font-size: .9rem; }
+     135:.statut-publiee, .statut-retenue, .statut-acceptee { background: v
+     ar(--succes-fond); color: var(--succes-texte); }
+     … +42 lines (ctrl+o to expand)
+  ⎿  Updated src\main\resources\templates\fragments\offre.html +13
+      16          <dd th:text="${offre.dureeSemaines} + ' semaine(s)'">12
+           semaines</dd>
+      17          <dt>Postes</dt>
+      18          <dd th:text="${offre.postesAttribues} + ' attribué(s) s
+          ur ' + ${offre.nombrePostes}">0 sur 1</dd>
+      19 +        <dt>Date limite de candidature</dt>                    
+      20 +        <dd id="date-limite">                                  
+      21 +            <th:block th:replace="~{fragments/offre :: dateLimi
+         +te(${offre})}"></th:block>                                     
+      22 +        </dd>                                                  
+      23      </dl>
+      24      <h2>Description</h2>
+      25      <p class="texte-long" th:text="${offre.description}">Descri
+          ption</p>
+      26  </th:block>
+      27 +                                                               
+      28 +<!-- Date limite de candidature (incluse), avec la mention « dé
+         +passée » une fois passée -->                                   
+      29 +<th:block th:fragment="dateLimite(offre)">                     
+      30 +    <th:block th:if="${offre.dateLimite == null}">Non renseigné
+         +e</th:block>                                                   
+      31 +    <th:block th:if="${offre.dateLimite != null}">             
+      32 +        <time th:datetime="${offre.dateLimite}" th:text="${@dat
+         +es.jour(offre.dateLimite)}">31/01/2027</time>                  
+      33 +        <strong th:if="${offre.estExpiree(@dates.aujourdhui())}
+         +" class="date-depassee">(dépassée)</strong>                    
+      34 +    </th:block>                                                
+      35 +</th:block>                                                    
+      36  </body>
+      37  </html>
+  ⎿  Updated src\main\resources\templates\tuteur\offres.html +2
+      15              <th scope="col">Titre</th>
+      16              <th scope="col">Filière</th>
+      17              <th scope="col">Lieu</th>
+      18 +            <th scope="col">Date limite</th>                   
+      19              <th scope="col">Postes attribués</th>
+      20              <th scope="col">Statut</th>
+      21          </tr>
+     ...
+      25              <td><a th:href="@{/tuteur/offres/{id}(id=${o.id})}"
+           th:text="${o.titre}">Titre</a></td>
+      26              <td th:text="${o.filiere.nom}">Filière</td>
+      27              <td th:text="${o.lieu}">Lieu</td>
+      28 +            <td><th:block th:replace="~{fragments/offre :: date
+         +Limite(${o})}"></th:block></td>                                
+      29              <td th:text="${o.postesAttribues} + ' / ' + ${o.nom
+          brePostes}">0 / 1</td>
+      30              <td><span class="statut" th:classappend="${'statut-
+          ' + #strings.toLowerCase(o.statut.name())}"
+      31                        th:text="${o.statut.libelle}">Statut</spa
+          n></td>
+  ⎿  Updated src\main\resources\templates\responsable\offres.html +2
+      14              <th scope="col">Titre</th>
+      15              <th scope="col">Entreprise</th>
+      16              <th scope="col">Lieu</th>
+      17 +            <th scope="col">Date limite</th>                   
+      18              <th scope="col">Postes attribués</th>
+      19              <th scope="col">Statut</th>
+      20          </tr>
+     ...
+      24              <td><a th:href="@{/responsable/offres/{id}(id=${o.i
+          d})}" th:text="${o.titre}">Titre</a></td>
+      25              <td th:text="${o.entreprise.nom}">Entreprise</td>
+      26              <td th:text="${o.lieu}">Lieu</td>
+      27 +            <td><th:block th:replace="~{fragments/offre :: date
+         +Limite(${o})}"></th:block></td>                                
+      28              <td th:text="${o.postesAttribues} + ' / ' + ${o.nom
+          brePostes}">0 / 1</td>
+      29              <td><span class="statut" th:classappend="${'statut-
+          ' + #strings.toLowerCase(o.statut.name())}"
+      30                        th:text="${o.statut.libelle}">Statut</spa
+          n></td>
+  ⎿  Updated src\main\resources\templates\etudiant\offres.html +4 -1
+      28                  <span th:text="${o.entreprise.nom}">Entreprise<
+          /span> ·
+      29                  <span th:text="${o.lieu}">Lieu</span> ·
+      30                  <span th:text="${o.dureeSemaines} + ' semaine(s
+          )'">12 semaines</span> ·
+      31 -                <span th:text="${o.postesRestants} + ' poste(s)
+         - disponible(s)'">1 poste</span>                                
+      31 +                <span th:text="${o.postesRestants} + ' poste(s)
+         + disponible(s)'">1 poste</span> ·                              
+      32 +                <span>Candidature jusqu'au                     
+      33 +                    <time th:datetime="${o.dateLimite}" th:text
+         +="${@dates.jour(o.dateLimite)}">31/01/2027</time>              
+      34 +                    inclus</span>                              
+      35              </p>
+      36          </li>
+      37      </ul>
+  ⎿  Updated src\main\resources\templates\etudiant\offre.html +4
+      17              <strong th:text="${candidature.statut.libelle}">sta
+          tut</strong>).
+      18              <a th:href="@{/etudiant/candidatures/{id}(id=${cand
+          idature.id})}">Voir ma candidature</a>
+      19          </p>
+      20 +        <p th:if="${candidature == null and offre.dateLimite !=
+         + null}" class="aide">                                          
+      21 +            Vous pouvez candidater jusqu'au                    
+      22 +            <strong th:text="${@dates.jour(offre.dateLimite)}">
+         +31/01/2027</strong> inclus.                                    
+      23 +        </p>                                                   
+      24          <form th:if="${candidature == null}" th:action="@{/etud
+          iant/offres/{id}/candidater(id=${offre.id})}"
+      25                method="post" class="formulaire" th:object="${can
+          didatureForm}">
+      26              <div th:if="${#fields.hasGlobalErrors()}" class="me
+          ssage message-erreur" role="alert">
+  ⎿  … +2 files changed
+     src\main\resources\templates\etudiant\candidature.html
+     src\main\resources\templates\tuteur\offre-form.html
+
+● Bash(cd /c/adil/GITH/stageflow-oneshot-AQ-C01/src/main/resources && sed -i 's/
+                     Format jj\/mm\/aaaa. Les étudiants/                Les
+      étudiants/' temp…)
+  ⎿  50:                Les étudiants peuvent candidater jusqu'à cette date
+      incluse. Facultative pour
+     # Messages de conversion des formulaires
+     … +2 lines (ctrl+o to expand)
+  ⎿  Updated src\main\resources\templates\tuteur\offre-form.html +64 -64
+       1 -<!DOCTYPE html>                                                
+       2 -<html lang="fr" xmlns:th="http://www.thymeleaf.org">           
+       3 -<head th:replace="~{fragments/layout :: head(${titrePage})}"></
+         -head>                                                          
+       4 -<body>                                                         
+       5 -<th:block th:replace="~{fragments/layout :: entete}"></th:block
+         ->                                                              
+       6 -<main id="contenu" class="contenu" tabindex="-1">              
+       7 -    <h1 th:text="${titrePage}">Offre</h1>                      
+       8 -    <form method="post" class="formulaire" th:object="${offreFo
+         -rm}"                                                           
+       9 -          th:action="${offre == null} ? @{/tuteur/offres} : @{/
+         -tuteur/offres/{id}/modifier(id=${offre.id})}">                 
+      10 -        <div th:if="${#fields.hasErrors('*')}" class="message m
+         -essage-erreur" role="alert">                                   
+      11 -            <p>Le formulaire contient des erreurs :</p>        
+      12 -            <ul>                                               
+      13 -                <li th:each="e : ${#fields.allErrors()}" th:tex
+         -t="${e}">Erreur</li>                                           
+      14 -            </ul>                                              
+      15 -        </div>                                                 
+      16 -        <div class="champ">                                    
+      17 -            <label for="titre">Titre <span aria-hidden="true">*
+         -</span></label>                                                
+      18 -            <input type="text" id="titre" th:field="*{titre}" r
+         -equired maxlength="150"                                        
+      19 -                   th:attr="aria-invalid=${#fields.hasErrors('t
+         -itre')}">                                                      
+      20 -        </div>                                                 
+      21 -        <div class="champ">                                    
+      22 -            <label for="description">Description <span aria-hid
+         -den="true">*</span></label>                                    
+      23 -            <textarea id="description" th:field="*{description}
+         -" rows="8" required maxlength="4000"                           
+      24 -                      th:attr="aria-invalid=${#fields.hasErrors
+         -('description')}"></textarea>                                  
+      25 -        </div>                                                 
+      26 -        <div class="champ">                                    
+      27 -            <label for="filiereId">Filière ciblée <span aria-hi
+         -dden="true">*</span></label>                                   
+      28 -            <select id="filiereId" th:field="*{filiereId}" requ
+         -ired>                                                          
+      29 -                <option value="">— Choisir une filière —</optio
+         -n>                                                             
+      30 -                <option th:each="f : ${filieres}" th:value="${f
+         -.id}" th:text="${f.nom}">Filière</option>                      
+      31 -            </select>                                          
+      32 -        </div>                                                 
+      33 -        <div class="champ">                                    
+      34 -            <label for="dureeSemaines">Durée (en semaines) <spa
+         -n aria-hidden="true">*</span></label>                          
+      35 -            <input type="number" id="dureeSemaines" th:field="*
+         -{dureeSemaines}" min="1" max="52" required>                    
+      36 -        </div>                                                 
+      37 -        <div class="champ">                                    
+      38 -            <label for="lieu">Lieu <span aria-hidden="true">*</
+         -span></label>                                                  
+      39 -            <input type="text" id="lieu" th:field="*{lieu}" req
+         -uired maxlength="120">                                         
+      40 -        </div>                                                 
+     … +88 lines (ctrl+o to expand)
+  ⎿  Updated src\main\resources\static\css\stageflow.css +1
+      147  .indicateur h2 { font-size: 1rem; color: var(--texte-doux); }
+      148  .indicateur .valeur { font-size: 2rem; font-weight: 700; margi
+           n: 0; }
+      149  .deux-colonnes { display: grid; grid-template-columns: repeat(
+           auto-fit, minmax(18rem, 1fr)); gap: 1.5rem; }
+      150 +.date-depassee { color: var(--erreur-texte); }                
+  ⎿  Created src\main\resources\messages.properties +2
+      1 +# Messages de conversion des formulaires                        
+      2 +typeMismatch.dateLimite=La date limite de candidature doit être 
+        +une date valide (aaaa-mm-jj).                                   
+
+● Now the demo data.
+
+● Bash(cd /c/adil/GITH/stageflow-oneshot-AQ-C01/src/main/java/fr/stageflow &&
+      cat service/HistoriqueService.java | sed -n 1,35p && python - <<'EOF'
+      import re…)
+  ⎿  package fr.stageflow.service;
+
+     import fr.stageflow.domain.Candidature;
+     … +41 lines (ctrl+o to expand)
+  ⎿  Updated src\main\java\fr\stageflow\config\DonneesDemo.java +53 -10
+       5  import fr.stageflow.domain.Filiere;
+       6  import fr.stageflow.domain.Offre;
+       7  import fr.stageflow.domain.Utilisateur;
+       8 +import fr.stageflow.repository.CandidatureRepository;          
+       9  import fr.stageflow.repository.EntrepriseRepository;
+      10  import fr.stageflow.repository.FiliereRepository;
+      11 +import fr.stageflow.repository.HistoriqueStatutRepository;     
+      12 +import fr.stageflow.repository.OffreRepository;                
+      13  import fr.stageflow.repository.UtilisateurRepository;
+      14  import fr.stageflow.service.CandidatureService;
+      15 +import fr.stageflow.service.ControleAcces;                     
+      16  import fr.stageflow.service.DonneesOffre;
+      17 +import fr.stageflow.service.HistoriqueService;                 
+      18  import fr.stageflow.service.OffreService;
+      19  import org.slf4j.Logger;
+      20  import org.slf4j.LoggerFactory;
+     ...
+      25  import org.springframework.stereotype.Component;
+      26  import org.springframework.transaction.annotation.Transactional
+          ;
+      27 
+      28 +import java.time.Clock;                                        
+      29 +import java.time.Duration;                                     
+      30 +import java.time.LocalDate;                                    
+      31 +                                                               
+      32  /**
+      33   * Charge les données de démonstration fictives au démarrage (E
+          F-01, ENF-03).
+      34   * Les offres et candidatures sont créées via les services méti
+          er, ce qui produit
+      35   * un historique cohérent. Les comptes partagent un mot de pass
+          e de démonstration dont seule
+      36   * l'empreinte BCrypt est configurée (aucun mot de passe en cla
+          ir dans le dépôt).
+      37 + * <p>                                                         
+      38 + * Les dates limites de candidature sont calculées à partir de 
+         +la date du jour. L'offre dont la date                          
+      39 + * limite est déjà passée est créée, soumise, publiée et a reçu
+         + sa candidature « dans le passé » : ces                        
+      40 + * opérations passent par des services utilisant une horloge re
+         +culée de {@value #JOURS_DANS_LE_PASSE}                         
+      41 + * jours, ce qui respecte les règles métier (on ne soumet pas u
+         +ne offre dont la date limite est passée)                       
+      42 + * et garde un historique daté de façon cohérente.             
+      43   */
+      44  @Component
+      45  @ConditionalOnProperty(name = "stageflow.demo.enabled", havingV
+          alue = "true", matchIfMissing = true)
+     ...
+      48      private static final Logger LOG = LoggerFactory.getLogger(D
+          onneesDemo.class);
+      49      private static final String LYON = "Lyon";
+      50      private static final String PARIS = "Paris";
+     … +92 lines (ctrl+o to expand)
+
+● Now the tests. Let me see the remaining test usages.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Bash(python - <<'EOF'
+      def edit(p, pairs):…)
+  ⎿  Updated src\test\java\fr\stageflow\Fabrique.java +16 -5
+       5  import fr.stageflow.domain.Filiere;
+       6  import fr.stageflow.domain.Offre;
+       7  import fr.stageflow.domain.StatutCandidature;
+       8 -import fr.stageflow.domain.StatutOffre;                        
+       8  import fr.stageflow.domain.Utilisateur;
+       9  import org.springframework.test.util.ReflectionTestUtils;
+      10 
+      11  import java.time.Instant;
+      12 +import java.time.LocalDate;                                    
+      13  import java.util.concurrent.atomic.AtomicLong;
+      14 
+      15  /**
+     ...
+      18  public final class Fabrique {
+      19 
+      20      public static final Instant MAINTENANT = Instant.parse("202
+          6-03-01T10:00:00Z");
+      21 +    /** Jour de {@link #MAINTENANT} (horloge UTC des tests unit
+         +aires). */                                                     
+      22 +    public static final LocalDate AUJOURDHUI = LocalDate.parse(
+         +"2026-03-01");                                                 
+      23 +    /** Date limite par défaut des offres fabriquées : dans 30 
+         +jours. */                                                      
+      24 +    public static final LocalDate DATE_LIMITE = AUJOURDHUI.plus
+         +Days(30);                                                      
+      25      private static final String EMPREINTE = "{noop}inutilise";
+      26      private static final AtomicLong SEQUENCE = new AtomicLong(1
+          000);
+      27 
+     ...
+      53          return avecId(Utilisateur.tuteur("tut" + SEQUENCE.get()
+          , EMPREINTE, "Prénom", "Tuteur", entreprise));
+      54      }
+      55 
+      52 -    /** Offre en brouillon d'un tuteur, ciblant une filière. */
+      56 +    /** Offre en brouillon d'un tuteur, ciblant une filière, av
+         +ec une date limite dans 30 jours. */                           
+      57      public static Offre offre(Utilisateur tuteur, Filiere filie
+          re, int postes) {
+      58          Offre offre = avecId(new Offre(tuteur, MAINTENANT));
+      55 -        offre.modifier("Stage", "Description", filiere, 10, "Ly
+         -on", postes);                                                  
+      59 +        offre.modifier("Stage", "Description", filiere, 10, "Ly
+         +on", postes, DATE_LIMITE);                                     
+      60          return offre;
+      61      }
+      62 
+      63      public static Offre offrePubliee(Utilisateur tuteur, Filier
+          e filiere, int postes) {
+      64          Offre offre = offre(tuteur, filiere, postes);
+      61 -        offre.soumettre();                                     
+      62 -        offre.changerStatut(StatutOffre.PUBLIEE);              
+      65 +        offre.soumettre(AUJOURDHUI);                           
+      66 +        offre.publier(AUJOURDHUI);                             
+     … +13 lines (ctrl+o to expand)
+  ⎿  Updated src\test\java\fr\stageflow\service\ControleAccesTest.java +14
+     -3
+      50      @Test
+      51      void unEtudiantNeVoitQueLesOffresPublieesDeSaFiliere() {
+      52          Utilisateur etudiantInfo = Fabrique.etudiant(info);
+      53 -        assertThatThrownBy(() -> acces.exigerOffreVisibleParEtu
+         -diant(etudiantInfo, offreInfo))                                
+      53 +        assertThatThrownBy(() -> acces.exigerOffreVisibleParEtu
+         +diant(etudiantInfo, offreInfo, Fabrique.AUJOURDHUI))           
+      54                  .isInstanceOf(AccesRefuseException.class);
+      55          Offre publiee = Fabrique.offrePubliee(tuteurAcme, info,
+           1);
+      56 -        assertThatCode(() -> acces.exigerOffreVisibleParEtudian
+         -t(etudiantInfo, publiee)).doesNotThrowAnyException();          
+      57 -        assertThatThrownBy(() -> acces.exigerOffreVisibleParEtu
+         -diant(Fabrique.etudiant(gea), publiee))                        
+      56 +        assertThatCode(() -> acces.exigerOffreVisibleParEtudian
+         +t(etudiantInfo, publiee, Fabrique.AUJOURDHUI)).doesNotThrowAnyE
+         +xception();                                                    
+      57 +        assertThatThrownBy(() -> acces.exigerOffreVisibleParEtu
+         +diant(Fabrique.etudiant(gea), publiee, Fabrique.AUJOURDHUI))   
+      58                  .isInstanceOf(AccesRefuseException.class);
+      59      }
+      60 
+      61      @Test
+      62 +    void uneOffreDontLaDateLimiteEstPasseeNEstPlusVisibleParLEt
+         +udiant() {                                                     
+      63 +        Utilisateur etudiantInfo = Fabrique.etudiant(info);    
+      64 +        Offre publiee = Fabrique.offrePubliee(tuteurAcme, info,
+         + 1);                                                           
+      65 +        // visible jusqu'à la date limite incluse              
+      66 +        assertThatCode(() -> acces.exigerOffreVisibleParEtudian
+         +t(etudiantInfo, publiee, Fabrique.DATE_LIMITE))                
+      67 +                .doesNotThrowAnyException();                   
+      68 +        assertThatThrownBy(() -> acces.exigerOffreVisibleParEtu
+         +diant(etudiantInfo, publiee,                                   
+      69 +                Fabrique.DATE_LIMITE.plusDays(1))).isInstanceOf
+         +(AccesRefuseException.class);                                  
+      70 +    }                                                          
+      71 +                                                               
+      72 +    @Test                                                      
+      73      void unEtudiantNAccedeQuASesCandidatures() {
+      74          Utilisateur alice = Fabrique.etudiant(info);
+      75          Candidature c = Fabrique.candidature(offreInfo, alice,
+          StatutCandidature.SOUMISE);
+  ⎿  Updated src\test\java\fr\stageflow\domain\OffreTest.java +60 -4
+      32      @Test
+      33      void seulUnBrouillonEstModifiable() {
+      34          Offre offre = Fabrique.offre(tuteur, filiere, 1);
+      35 -        offre.soumettre();                                     
+      36 -        assertThatThrownBy(() -> offre.modifier("T", "D", filie
+         -re, 5, "Paris", 1))                                            
+      35 +        offre.soumettre(Fabrique.AUJOURDHUI);                  
+      36 +        assertThatThrownBy(() -> offre.modifier("T", "D", filie
+         +re, 5, "Paris", 1, Fabrique.DATE_LIMITE))                      
+      37                  .isInstanceOf(TransitionInterditeException.clas
+          s);
+      38      }
+      39 
+      40      @Test
+      41      void leRefusRemetEnBrouillonAvecMotifEtLaSoumissionEfface()
+           {
+      42          Offre offre = Fabrique.offre(tuteur, filiere, 1);
+      43 -        offre.soumettre();                                     
+      43 +        offre.soumettre(Fabrique.AUJOURDHUI);                  
+      44          StatutOffre ancien = offre.refuser("Trop vague");
+      45          assertThat(ancien).isEqualTo(StatutOffre.SOUMISE);
+      46          assertThat(offre.getStatut()).isEqualTo(StatutOffre.BRO
+          UILLON);
+      47          assertThat(offre.getMotifRefus()).isEqualTo("Trop vague
+          ");
+      48 -        offre.soumettre();                                     
+      48 +        offre.soumettre(Fabrique.AUJOURDHUI);                  
+      49          assertThat(offre.getMotifRefus()).isNull();
+      50      }
+      51 
+     ...
+       64      }
+       65 
+       66      @Test
+       67 +    void laDateLimiteEstObligatoirePourSoumettre() {          
+       68 +        Offre offre = Fabrique.offre(tuteur, filiere, 1);     
+       69 +        offre.modifier("T", "D", filiere, 5, "Paris", 1, null)
+          +;                                                             
+       70 +        assertThatThrownBy(() -> offre.soumettre(Fabrique.AUJO
+          +URDHUI))                                                      
+       71 +                .isInstanceOf(TransitionInterditeException.cla
+          +ss).hasMessageContaining("obligatoire");                      
+       72 +        assertThat(offre.getStatut()).isEqualTo(StatutOffre.BR
+          +OUILLON);                                                     
+       73 +    }                                                         
+       74 +                                                              
+       75 +    @Test                                                     
+       76 +    void laDateLimiteNePeutPasEtreDejaPasseeALaSoumission() { 
+       77 +        Offre offre = Fabrique.offre(tuteur, filiere, 1);     
+       78 +        offre.modifier("T", "D", filiere, 5, "Paris", 1, Fabri
+          +que.AUJOURDHUI.minusDays(1));                                 
+       79 +        assertThatThrownBy(() -> offre.soumettre(Fabrique.AUJO
+          +URDHUI))                                                      
+     … +46 lines (ctrl+o to expand)
+
+● Bash(python - <<'EOF'
+      import re…)
+  ⎿  66:        return new DonneesOffre("  Développeur  ", "Description", i
+     nfo.getId(), 12, "Lyon", 2, Fabrique.DATE_LIMITE);
+     96:        DonneesOffre d = new DonneesOffre(titre, "D", info.getId(),
+     … +20 lines (ctrl+o to expand)
+  ⎿  Updated src\test\java\fr\stageflow\service\OffreServiceTest.java +73
+     -14
+      18  import org.mockito.junit.jupiter.MockitoExtension;
+      19  import org.mockito.junit.jupiter.MockitoSettings;
+      20  import org.mockito.quality.Strictness;
+      21 +import org.springframework.test.util.ReflectionTestUtils;      
+      22 
+      23  import java.time.Clock;
+      24  import java.time.ZoneOffset;
+     ...
+      63      }
+      64 
+      65      private DonneesOffre donnees() {
+      65 -        return new DonneesOffre("  Développeur  ", "Description
+         -", info.getId(), 12, "Lyon", 2);                               
+      66 +        return new DonneesOffre("  Développeur  ", "Description
+         +", info.getId(), 12, "Lyon", 2, Fabrique.DATE_LIMITE);         
+      67      }
+      68 
+      69      private Offre enregistrer(Offre offre) {
+     ...
+       93      @NullSource
+       94      @ValueSource(strings = {"", "   "})
+       95      void titreObligatoire(String titre) {
+       95 -        DonneesOffre d = new DonneesOffre(titre, "D", info.get
+          -Id(), 4, "Lyon", 1);                                          
+       96 +        DonneesOffre d = new DonneesOffre(titre, "D", info.get
+          +Id(), 4, "Lyon", 1, Fabrique.DATE_LIMITE);                    
+       97          assertThatThrownBy(() -> service.creer(tuteur, d))
+       98                  .isInstanceOf(RegleMetierException.class).hasM
+           essageContaining("titre");
+       99      }
+      100 
+      101      @Test
+      102      void controlesDeSaisie() {
+      102 -        assertThatThrownBy(() -> service.creer(tuteur, new Don
+          -neesOffre("T", "D", null, 4, "Lyon", 1)))                     
+      103 +        assertThatThrownBy(() -> service.creer(tuteur, new Don
+          +neesOffre("T", "D", null, 4, "Lyon", 1, Fabrique.DATE_LIMITE))
+          +)                                                             
+      104                  .isInstanceOf(RegleMetierException.class).hasM
+           essageContaining("filière");
+      104 -        assertThatThrownBy(() -> service.creer(tuteur, new Don
+          -neesOffre("T", "D", 999L, 4, "Lyon", 1)))                     
+      105 +        assertThatThrownBy(() -> service.creer(tuteur, new Don
+          +neesOffre("T", "D", 999L, 4, "Lyon", 1, Fabrique.DATE_LIMITE))
+          +)                                                             
+      106                  .isInstanceOf(RegleMetierException.class).hasM
+           essageContaining("inconnue");
+      106 -        assertThatThrownBy(() -> service.creer(tuteur, new Don
+          -neesOffre("T", "D", info.getId(), 0, "Lyon", 1)))             
+      107 +        assertThatThrownBy(() -> service.creer(tuteur, new Don
+          +neesOffre("T", "D", info.getId(), 0, "Lyon", 1, Fabrique.DATE_
+          +LIMITE)))                                                     
+      108                  .isInstanceOf(RegleMetierException.class).hasM
+           essageContaining("durée");
+      108 -        assertThatThrownBy(() -> service.creer(tuteur, new Don
+          -neesOffre("T", "D", info.getId(), 4, "Lyon", 51)))            
+      109 +        assertThatThrownBy(() -> service.creer(tuteur, new Don
+          +neesOffre("T", "D", info.getId(), 4, "Lyon", 51, Fabrique.DATE
+          +_LIMITE)))                                                    
+      110                  .isInstanceOf(RegleMetierException.class).hasM
+           essageContaining("postes");
+      110 -        assertThatThrownBy(() -> service.creer(tuteur, new Don
+          -neesOffre("T", "D", info.getId(), null, "Lyon", 1)))          
+      111 +        assertThatThrownBy(() -> service.creer(tuteur, new Don
+          +neesOffre("T", "D", info.getId(), null, "Lyon", 1, Fabrique.DA
+          +TE_LIMITE)))                                                  
+     … +122 lines (ctrl+o to expand)
+
+● Now CandidatureServiceTest additions.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Bash(python - <<'EOF'
+      p='service/CandidatureServiceTest.java'…)
+  ⎿  Updated src\test\java\fr\stageflow\service\CandidatureServiceTest.java
+     +39
+       97                  .isInstanceOf(RegleMetierException.class).hasM
+           essageContaining("publiée");
+       98      }
+       99 
+      100 +    // ----- Date limite de candidature -----                 
+      101 +                                                              
+      102      @Test
+      103 +    void candidaterApresLaDateLimiteEstRefuse() {             
+      104 +        Offre expiree = Fabrique.offreExpiree(tuteur, info, 1)
+          +;                                                             
+      105 +        when(offres.findById(expiree.getId())).thenReturn(Opti
+          +onal.of(expiree));                                            
+      106 +        Long id = expiree.getId();                            
+      107 +        assertThatThrownBy(() -> service.candidater(etudiant, 
+          +id, "L"))                                                     
+      108 +                .isInstanceOf(CandidaturesClosesException.clas
+          +s).hasMessageContaining("date limite");                       
+      109 +        verify(candidatures, never()).save(any());            
+      110 +    }                                                         
+      111 +                                                              
+      112 +    @Test                                                     
+      113 +    void candidaterLeJourDeLaDateLimiteEstAccepte() {         
+      114 +        Offre derniereJournee = Fabrique.offre(tuteur, info, 1
+          +);                                                            
+      115 +        derniereJournee.modifier("T", "D", info, 4, "Lyon", 1,
+          + Fabrique.AUJOURDHUI);                                        
+      116 +        derniereJournee.soumettre(Fabrique.AUJOURDHUI);       
+      117 +        derniereJournee.publier(Fabrique.AUJOURDHUI);         
+      118 +        when(offres.findById(derniereJournee.getId())).thenRet
+          +urn(Optional.of(derniereJournee));                            
+      119 +        assertThat(service.candidater(etudiant, derniereJourne
+          +e.getId(), "L").getStatut())                                  
+      120 +                .isEqualTo(StatutCandidature.SOUMISE);        
+      121 +    }                                                         
+      122 +                                                              
+      123 +    @Test                                                     
+      124 +    void lesCandidaturesDejaDeposeesSontTraiteesApresLaDateLim
+          +ite() {                                                       
+      125 +        Offre expiree = Fabrique.offreExpiree(tuteur, info, 1)
+          +;                                                             
+      126 +        Candidature c = enregistrer(Fabrique.candidature(expir
+          +ee, etudiant, StatutCandidature.SOUMISE));                    
+      127 +        service.passerEnEtude(tuteur, c.getId());             
+      128 +        service.retenir(tuteur, c.getId());                   
+      129 +        service.accepter(etudiant, c.getId());                
+      130 +        assertThat(c.getStatut()).isEqualTo(StatutCandidature.
+          +ACCEPTEE);                                                    
+      131 +        assertThat(expiree.getStatut()).isEqualTo(StatutOffre.
+          +POURVUE);                                                     
+      132 +                                                              
+      133 +        Candidature retrait = enregistrer(Fabrique.candidature
+          +(Fabrique.offreExpiree(tuteur, info, 1),                      
+      134 +                Fabrique.etudiant(info), StatutCandidature.EN_
+          +ETUDE));                                                      
+      135 +        service.retirer(retrait.getEtudiant(), retrait.getId()
+          +);                                                            
+      136 +        assertThat(retrait.getStatut()).isEqualTo(StatutCandid
+          +ature.RETIREE);                                               
+     … +6 lines (ctrl+o to expand)
+
+● ParcoursMetierIntegrationTest:
+
+● Bash(python - <<'EOF'
+      import re…)
+  ⎿  121:        Offre offre = offreService.creer(tuteur, new DonneesOffre(
+     "Stage du jour", "D",
+     137:        Offre offre = offreService.creer(tuteur, new DonneesOffre(
+     … +6 lines (ctrl+o to expand)
+  ⎿  Updated
+     src\test\java\fr\stageflow\service\ParcoursMetierIntegrationTest.java
+     +79 -5
+      14  import org.springframework.boot.test.context.SpringBootTest;
+      15  import org.springframework.transaction.annotation.Transactional
+          ;
+      16 
+      17 +import java.time.LocalDate;                                    
+      18  import java.util.List;
+      19 
+      20  import static org.assertj.core.api.Assertions.assertThat;
+     ...
+      29  class ParcoursMetierIntegrationTest {
+      30 
+      31      private static final String OFFRE_JAVA = "Développeur Java 
+          / Spring";
+      32 +    private static final String OFFRE_EXPIREE = "Intégrateur we
+         +b accessible";                                                 
+      33 
+      34      @Autowired
+      35      private OffreService offreService;
+     ...
+      42      @Autowired
+      43      private DonneesTest donnees;
+      44 
+      45 +    private LocalDate dansUnMois() {                           
+      46 +        return offreService.aujourdhui().plusDays(30);         
+      47 +    }                                                          
+      48 +                                                               
+      49      @Test
+      50      void lesDonneesDeDemonstrationCouvrentChaqueRoleEtChaqueSta
+          tut() {
+      51          assertThat(donnees.utilisateur("etu.alice").getFiliere(
+          ).getCode()).isEqualTo("INFO");
+     ...
+       59      }
+       60 
+       61      @Test
+       62 +    void toutesLesOffresDeDemonstrationOntUneDateLimite() {   
+       63 +        assertThat(offres.findAll()).allSatisfy(o -> assertTha
+          +t(o.getDateLimite()).isNotNull());                            
+       64 +        LocalDate aujourdhui = offreService.aujourdhui();     
+       65 +        assertThat(offres.findAll()).filteredOn(o -> o.getStat
+          +ut() != StatutOffre.PUBLIEE                                   
+       66 +                        || !o.getTitre().equals(OFFRE_EXPIREE)
+          +)                                                             
+       67 +                .allSatisfy(o -> assertThat(o.estExpiree(aujou
+          +rdhui)).as(o.getTitre()).isFalse());                          
+       68 +    }                                                         
+       69 +                                                              
+       70 +    @Test                                                     
+       71 +    void uneOffrePublieeDeDemonstrationADepasseSaDateLimiteAve
+          +cUneCandidatureActive() {                                     
+       72 +        Offre expiree = donnees.offre(OFFRE_EXPIREE);         
+       73 +        assertThat(expiree.getStatut()).isEqualTo(StatutOffre.
+          +PUBLIEE);                                                     
+       74 +        assertThat(expiree.estExpiree(offreService.aujourdhui(
+          +))).isTrue();                                                 
+     … +91 lines (ctrl+o to expand)
+
+● Bash(python - <<'EOF'
+      p='service/ParcoursMetierIntegrationTest.java'…)
+  ⎿      void chaqueRoleNAccedeQuASonEspace() throws Exception {
+             mvc.perform(get("/tuteur/offres").with(en("etu.alice"))).andEx
+     pect(status().isForbidden());
+     … +74 lines (ctrl+o to expand)
+  ⎿  Updated
+     src\test\java\fr\stageflow\service\ParcoursMetierIntegrationTest.java
+     +7 -4
+      15  import org.springframework.transaction.annotation.Transactional
+          ;
+      16 
+      17  import java.time.LocalDate;
+      18 +import java.time.ZoneId;                                       
+      19  import java.util.List;
+      20 
+      21  import static org.assertj.core.api.Assertions.assertThat;
+     ...
+      74          assertThat(expiree.getStatut()).isEqualTo(StatutOffre.P
+          UBLIEE);
+      75          assertThat(expiree.estExpiree(offreService.aujourdhui()
+          )).isTrue();
+      76          Candidature alice = donnees.candidature("etu.alice", OF
+          FRE_EXPIREE);
+      76 -        assertThat(alice.getStatut().estActif()).isTrue();     
+      77 +        assertThat(StatutCandidature.actifs()).contains(alice.g
+         +etStatut());                                                   
+      78          // historique cohérent : soumise puis publiée avant la 
+          date limite, candidature déposée avant aussi
+      79          assertThat(offreService.historique(expiree)).extracting
+          (HistoriqueStatut::getNouveauStatut)
+      80                  .containsExactly("BROUILLON", "SOUMISE", "PUBLI
+          EE");
+      81          assertThat(alice.getDateDepot()).isBefore(expiree.getDa
+          teLimite().atStartOfDay()
+      81 -                .atZone(java.time.ZoneId.systemDefault()).toIns
+         -tant());                                                       
+      82 +                .atZone(ZoneId.systemDefault()).toInstant());  
+      83      }
+      84 
+      85      @Test
+     ...
+      135          Utilisateur alice = donnees.utilisateur("etu.alice");
+      136          Long filiere = responsable.getFiliere().getId();
+      137 
+      137 -        Offre offre = offreService.creer(tuteur, new DonneesOf
+          -fre("Stage sécurité", "Audit", filiere, 8, "Lille", 1, dansUnM
+          -ois()));                                                      
+      138 +        Offre offre = offreService.creer(tuteur,              
+      139 +                new DonneesOffre("Stage sécurité", "Audit", fi
+          +liere, 8, "Lille", 1, dansUnMois()));                         
+      140          offreService.soumettre(tuteur, offre.getId());
+      141          offreService.refuser(responsable, offre.getId(), "Préc
+           iser le périmètre");
+      142          offreService.modifier(tuteur, offre.getId(),
+     ...
+      196          Utilisateur dylan = donnees.utilisateur("etu.dylan");
+           // une candidature refusée, donc inactive
+      197          for (int i = 1; i <= 6; i++) {
+      198              Offre o = offreService.creer(tuteur,
+      197 -                    new DonneesOffre("Offre " + i, "D", respon
+          -sable.getFiliere().getId(), 4, "Lyon", 1, dansUnMois()));     
+      199 +                    new DonneesOffre("Offre " + i, "D", respon
+          +sable.getFiliere().getId(), 4, "Lyon", 1,                     
+      200 +                            dansUnMois()));                   
+      201              offreService.soumettre(tuteur, o.getId());
+      202              offreService.publier(responsable, o.getId());
+      203              Long id = o.getId();
+
+● PagesIntegrationTest updates:
+● Bash(python - <<'EOF'
+      p='web/PagesIntegrationTest.java'…)
+  ⎿  Updated src\test\java\fr\stageflow\web\PagesIntegrationTest.java +110
+      16  import org.springframework.test.web.servlet.request.RequestPost
+          Processor;
+      17  import org.springframework.transaction.annotation.Transactional
+          ;
+      18 
+      19 +import java.time.Clock;                                        
+      20 +import java.time.LocalDate;                                    
+      21 +import java.time.format.DateTimeFormatter;                     
+      22  import java.util.Comparator;
+      23 
+      24  import static org.assertj.core.api.Assertions.assertThat;
+     ...
+      49      private static final String OFFRE_DATA = "Analyste de donné
+          es junior";
+      50      private static final String SUCCES = "succes";
+      51      private static final String ERREUR = "erreur";
+      52 +    private static final String OFFRE_EXPIREE = "Intégrateur we
+         +b accessible";                                                 
+      53 +    private static final DateTimeFormatter JJ_MM_AAAA = DateTim
+         +eFormatter.ofPattern("dd/MM/yyyy");                            
+      54 
+      55      @Autowired
+      56      private MockMvc mvc;
+     ...
+      62      private OffreRepository offres;
+      63      @Autowired
+      64      private CandidatureRepository candidatures;
+      65 +    @Autowired                                                 
+      66 +    private Clock horloge;                                     
+      67 
+      68      private RequestPostProcessor en(String identifiant) {
+      69          return user(comptes.loadUserByUsername(identifiant));
+      70      }
+      71 
+      72 +    private LocalDate aujourdhui() {                           
+      73 +        return LocalDate.now(horloge);                         
+      74 +    }                                                          
+      75 +                                                               
+      76      @Test
+      77      void lEtudiantRechercheParMotCleEtParLieu() throws Exceptio
+          n {
+      78          mvc.perform(get("/etudiant/offres").with(en("etu.alice"
+          )))
+     ...
+      174                          .param("filiereId", filiere).param("du
+           reeSemaines", "12")
+      175                          .param("lieu", "Grenoble").param("nomb
+           rePostes", "2"))
+      176                  .andExpect(redirectedUrl(url));
+      177 +        // sans date limite, l'offre ne peut pas être soumise 
+      178          mvc.perform(post(url + "/soumettre").with(en("tuteur.n
+           ebula")).with(csrf()))
+      179 +                .andExpect(flash().attribute(ERREUR,          
+     … +105 lines (ctrl+o to expand)
+
+● E2E test:
+
+● Bash(python - <<'EOF'
+      p='e2e/ParcoursCompletE2ETest.java'…)
+  ⎿  93:    @Order(1)
+     186:    @Order(2)
+     200:    @Order(3)
+     … +14 lines (ctrl+o to expand)
+  ⎿  Updated src\test\java\fr\stageflow\e2e\ParcoursCompletE2ETest.java +23
+     -3
+      21  import org.springframework.boot.test.web.server.LocalServerPort
+          ;
+      22 
+      23  import java.io.IOException;
+      24 +import java.time.LocalDate;                                    
+      25 +import java.time.format.DateTimeFormatter;                     
+      26  import java.util.List;
+      27 
+      28  import static org.assertj.core.api.Assertions.assertThat;
+     ...
+      105          form.getInputByName("dureeSemaines").setValue("10");
+      106          form.getInputByName("lieu").setValue("Toulouse");
+      107          form.getInputByName("nombrePostes").setValue("1");
+      108 +        LocalDate dateLimite = LocalDate.now().plusDays(15);  
+      109 +        form.getInputByName("dateLimite").setValue(dateLimite.
+          +toString());                                                  
+      110          page = bouton(page, "Enregistrer").click();
+      111          assertThat(texte(page)).contains("Offre créée en broui
+           llon.", "Brouillon");
+      112          page = bouton(page, "Soumettre au responsable").click(
+           );
+     ...
+      143          recherche.getInputByName("motCle").setValue("assurance
+           ");
+      144          recherche.getInputByName("lieu").setValue("toulouse");
+      145          page = bouton(page, "Rechercher").click();
+      142 -        assertThat(texte(page)).contains("1 offre(s) publiée(s
+          -) trouvée(s).", TITRE);                                       
+      146 +        String limite = dateLimite.format(DateTimeFormatter.of
+          +Pattern("dd/MM/yyyy"));                                       
+      147 +        assertThat(texte(page)).contains("1 offre(s) publiée(s
+          +) trouvée(s).", TITRE, "Candidature jusqu'au " + limite);     
+      148          page = lien(page, TITRE);
+      149 +        assertThat(texte(page)).contains("Vous pouvez candidat
+          +er jusqu'au " + limite + " inclus.");                         
+      150          page.<HtmlTextArea>getHtmlElementById("lettreMotivatio
+           n").setText("Les tests automatisés me passionnent.");
+      151          page = bouton(page, "Envoyer ma candidature").click();
+      152          assertThat(texte(page)).contains("Candidature envoyée.
+           ", "Soumise");
+     ...
+      184 
+      185      @Test
+      186      @Order(2)
+      187 +    void uneOffreDontLaDateLimiteEstPasseeNApparaitPlusPourLEt
+          +udiant() throws IOException {                                 
+      188 +        HtmlPage page = connexion("etu.alice");               
+      189 +        assertThat(texte(page)).doesNotContain("Intégrateur we
+          +b accessible");                                               
+      190 +        page = lien(page, "Mes candidatures");                
+      191 +        page = lien(page, "Intégrateur web accessible");      
+      192 +        assertThat(texte(page)).contains("(dépassée)", "Soumis
+          +e");                                                          
+      193 +        deconnexion(page);                                    
+      194 +                                                              
+      195 +        page = connexion("tuteur.nebula");                    
+      196 +        assertThat(texte(page)).contains("Intégrateur web acce
+          +ssible", "(dépassée)");                                       
+     … +23 lines (ctrl+o to expand)
+
+● Running the full build.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● All 150 tests pass. Checking coverage figures for the README.
+
+  Read 1 file (ctrl+o to expand)
+
+● Now the README.
+
+● Bash(python - <<'EOF'
+      p='README.md'…)
+  ⎿   M README.md
+      M src/main/java/fr/stageflow/config/DonneesDemo.java
+      M src/main/java/fr/stageflow/domain/Offre.java
+     … +26 lines (ctrl+o to expand)
+  ⎿  Updated README.md +64 -19
+       3  Application web de publication des offres de stage et de suivi
+          des candidatures, jusqu'à
+       4  l'attribution des postes. Elle répond à l'expression du besoin
+          [`besoin.md`](besoin.md).
+       5 
+       6 -- **Étudiant** : consulte et recherche les offres publiées de s
+         -a filière, candidate, retire une                               
+       7 -  candidature, accepte un stage.                               
+       8 -- **Tuteur entreprise** : crée, modifie et soumet les offres de
+         - son entreprise, traite les                                    
+       9 -  candidatures reçues.                                         
+       6 +- **Étudiant** : consulte et recherche les offres publiées de s
+         +a filière dont la date limite de                               
+       7 +  candidature n'est pas passée, candidate (jusqu'à la date limi
+         +te incluse), retire une candidature,                           
+       8 +  accepte un stage.                                            
+       9 +- **Tuteur entreprise** : crée, modifie et soumet les offres de
+         + son entreprise (avec leur date                                
+      10 +  limite de candidature), traite les candidatures reçues.      
+      11  - **Responsable de filière** : publie ou refuse (avec motif) le
+          s offres de sa filière, consulte le
+      12    tableau de bord (offres par statut, candidatures, taux de pla
+          cement).
+      13 
+     ...
+      52  | `resp.info`       | Responsable de filière | Informatique
+                                            | Claire Fontaine |
+      53  | `resp.gea`        | Responsable de filière | Gestion des entr
+          eprises et des administrations    | Marc Leroux     |
+      54 
+      54 -Situation de départ (créée via les services métier, l'historiqu
+         -e est donc cohérent) :                                         
+      55 +Situation de départ (créée via les services métier, l'historiqu
+         +e est donc cohérent). Les dates                                
+      56 +limites sont calculées à partir du jour du démarrage (J) :     
+      57 
+      56 -| Offre                               | Entreprise    | Filière
+         - | Statut    | Candidatures                                    
+         - |                                                             
+      57 -|-------------------------------------|---------------|--------
+         --|-----------|-------------------------------------------------
+         --|                                                             
+      58 -| Développeur Java / Spring (2 postes)| Nébula        | INFO   
+         - | Publiée   | Alice (soumise), Bruno (retenue), Chloé (retirée
+         -) |                                                            
+      59 -| Analyste de données junior          | Comptoir      | INFO   
+         - | Publiée   | Alice (en étude), Dylan (refusée)               
+         - |                                                             
+      60 -| Support informatique utilisateurs   | Comptoir      | INFO   
+         - | Pourvue   | Chloé (acceptée)                                
+         - |                                                             
+      61 -| Administrateur systèmes Linux       | Nébula        | INFO   
+         - | Soumise   | —                                               
+         - |                                                             
+      62 -| Application mobile de réservation   | Nébula        | INFO   
+         - | Brouillon | —                                               
+         - |                                                             
+      63 -| Assistant comptable (2 postes)      | Comptoir      | GEA    
+         - | Publiée   | Emma (soumise)                                  
+         - |                                                             
+      64 -| Assistant contrôle de gestion       | Nébula        | GEA    
+         - | Soumise   | —                                               
+         - |                                                             
+      65 -| Chargé de communication             | Comptoir      | GEA    
+         - | Brouillon (refusée avec motif) | —                          
+         - |                                                             
+      58 +| Offre                               | Entreprise    | Filière
+         + | Statut    | Date limite | Candidatures                      
+         +               |                                               
+      59 +|-------------------------------------|---------------|--------
+         +-|-----------|-------------|-----------------------------------
+         +---------------|                                               
+      60 +| Développeur Java / Spring (2 postes)| Nébula        | INFO   
+         + | Publiée   | J + 30      | Alice (soumise), Bruno (retenue), 
+         +Chloé (retirée) |                                              
+      61 +| Analyste de données junior          | Comptoir      | INFO   
+         + | Publiée   | J + 21      | Alice (en étude), Dylan (refusée) 
+         +               |                                               
+      62 +| **Intégrateur web accessible**      | Nébula        | INFO   
+         + | Publiée   | **J − 10 (passée)** | Alice (soumise, toujours a
+         +ctive)        |                                                
+      63 +| Support informatique utilisateurs   | Comptoir      | INFO   
+         + | Pourvue   | J + 14      | Chloé (acceptée)                  
+         +               |                                               
+      64 +| Administrateur systèmes Linux       | Nébula        | INFO   
+         + | Soumise   | J + 45      | —                                 
+         +               |                                               
+      65 +| Application mobile de réservation   | Nébula        | INFO   
+         + | Brouillon | J + 60      | —                                 
+         +               |                                               
+     … +75 lines (ctrl+o to expand)
+
+● J'ai appliqué le changement « date limite de candidature » à l'application,
+  aux données de démonstration, aux tests et au README.md. ./mvnw verify passe :
+  150 tests, 0 échec, et les seuils de couverture JaCoCo sont respectés (lignes
+  : 100 % pour service, ~94 % pour domain). Je n'ai pas modifié besoin.md, et
+  rien n'est commité.
+
+  Ce qui change dans l'application
+  - Saisie (EF-03) : le formulaire de l'offre a un champ « Date limite de
+    candidature ». La soumission est refusée si la date est absente ou déjà
+    passée. Une date égale au jour même est acceptée.
+  - Candidature (EF-06) : l'étudiant peut candidater jusqu'au jour de la date
+    limite inclus. Après, toute nouvelle candidature est refusée et l'étudiant
+    revient à la liste des offres avec un message.
+  - Consultation et recherche (EF-05) : une offre dont la date limite est passée
+    disparaît de la liste et de la recherche de l'étudiant, et sa page de
+    détail lui est refusée (403), comme pour une offre pourvue.
+  - Affichage : la date limite apparaît dans la liste des offres et sur l'offre
+    pour l'étudiant. Le tuteur et le responsable la voient dans leurs listes et
+    sur le détail, avec la mention « (dépassée) » une fois passée.
+  - Candidatures déjà déposées : elles se traitent comme avant (en étude,
+    retenue, refus, retrait, acceptation).
+  - Données de démonstration : chaque offre a une date limite calculée à partir
+    du jour du démarrage. J'ai ajouté une offre publiée, « Intégrateur web
+    accessible », dont la date limite est passée depuis 10 jours, avec une
+    candidature d'Alice toujours active. Pour qu'elle respecte la règle de
+    soumission, elle est créée par les services métier avec une horloge reculée
+    de 40 jours, ce qui garde aussi un historique daté de façon cohérente.
+
+  Interprétations retenues (notées dans le README, points 14 à 21)
+  - La date limite est facultative pour enregistrer un brouillon et obligatoire
+    seulement pour le soumettre.
+  - « Le jour courant » est celui du serveur : l'offre est dépassée à partir du
+    lendemain de la date limite.
+  - Règle que j'ai ajoutée : un responsable ne peut pas publier une offre dont
+    la date limite est passée entre la soumission et la publication, puisqu'elle
+    serait aussitôt invisible. Il peut la refuser avec un motif pour que le
+    tuteur corrige la date. Le texte du changement ne demande pas cette règle ;
+    dites-le si vous préférez l'enlever.
+  - Une offre dépassée reste « publiée » : pas de nouveau statut, et le tableau
+    de bord est inchangé.
+  - Sur une base PostgreSQL existante, les anciennes offres n'ont pas de date
+    limite. Elles sont traitées comme sans échéance et affichées « Non
+    renseignée ».
+
+  Effet sur des tests existants : l'offre ajoutée fait passer le tableau de bord
+  Informatique de 2 à 3 offres publiées et de 6 à 7 candidatures. J'ai mis à
+  jour ces deux valeurs. Le taux de placement reste à 25 %.
+
+  FIN DU CHANGEMENT.
+
+✻ Sautéed for 6m 47s · done 7:41 PM
