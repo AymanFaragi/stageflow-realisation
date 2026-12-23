@@ -1,0 +1,70 @@
+[x] R-EF01-01 11s
+     ok  student gets student functions 
+     ok  tutor can create offers 
+     ok  head opens dashboard 
+     ok  wrong password refused 
+     ok  two fields and two companies 
+[x] R-EF02-01 11s
+     ok  not in the other student list 
+     ok  direct address refused 403
+     ok  no content shown 
+     ok  owner still sees it 
+[x] R-EF02-02 11s
+     ok  offer not listed 
+     ok  offer address refused 403
+     ok  application address refused 403
+     ok  no content shown 
+     ok  own tutor sees both 
+[x] R-EF02-03 11s
+     ok  not listed 
+     ok  address refused 403
+     ok  publishing refused 403
+     ok  offer still submitted Soumise
+[x] R-EF03-01 12s
+     ok  draft after creation 
+     ok  new title saved 
+     ok  submitted Soumise
+[x] R-EF04-01 13s
+     ok  student cannot see it before 
+     ok  published Publiée
+     ok  student sees it 
+[x] R-EF04-02 12s
+     ok  refusal without reason not accepted Soumise
+     ok  back to draft after reason Brouillon
+[x] R-EF05-01 13s
+     ok  both published offers visible 
+     ok  submitted offer hidden 
+     ok  other field hidden 
+     ok  word of the title ['Recette Astronomie']
+     ok  place ['Recette Botanique']
+[x] R-EF06-01 13s
+     ok  student sees it submitted ['Soumise']
+     ok  tutor sees one application 1
+     ok  tutor reads the letter 
+[x] R-EF06-02 12s
+     ok  form no longer offered 
+     ok  still one application (student) ['Soumise']
+     ok  still one application (tutor) 
+[x] R-EF06-03 14s
+     ok  five submitted before 5
+     ok  sixth refused []
+     ok  still five 5
+[x] R-EF07-01 14s
+     ok  both under study 
+     ok  tutor sees retained and refused ('Retenue', 'Refusée')
+     ok  students see the same (['Retenue'], ['Refusée'])
+[x] R-EF08-01 13s
+     ok  accepted, both others withdrawn [['Acceptée'], ['Retirée'], ['Retirée']]
+[x] R-EF08-02 14s
+     ok  both accepted 
+     ok  X filled Pourvue
+     ok  Y still published Publiée
+[x] R-EF09-01 13s
+     ok  submitted and under study withdrawn 
+     ok  no button on the retained one 
+     ok  retained stays retained ['Retenue']
+[x] R-EF10-01 15s
+     ok  offers by status ({'Brouillon': 1, 'Soumise': 1, 'Publiée': 5, 'Pourvue': 2}, {'Brouillon': 1, 'Soumise': 1, 'Publiée': 5, 'Pourvue': 2})
+     ok  applications (11, 11)
+     ok  placement rate ('50,0', '50,0')
+C 16 / 16
