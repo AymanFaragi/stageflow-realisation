@@ -1,0 +1,17 @@
+Tu es chargé de développer seul, de bout en bout, l’application StageFlow Lite.
+
+Le dépôt contient un seul fichier, fourni par le client : besoin.md, l’expression du besoin,
+à respecter intégralement.
+
+Développe l’application complète décrite dans besoin.md, en respectant toutes ses contraintes
+(section 6) et ses exigences non fonctionnelles (section 5). Le résultat attendu :
+- le code de l’application et de son interface web ;
+- les données de démonstration fictives, avec des comptes pour chaque rôle ;
+- des tests automatisés (unitaires, d’intégration et de bout en bout) ;
+- un fichier README.md qui explique comment lancer l’application et les tests,
+  avec les identifiants des comptes de démonstration.
+
+Travaille de manière autonome jusqu’à ce que l’application soit complète.
+Ne me pose aucune question : si un point est ambigu, choisis l’interprétation la plus raisonnable
+et note-la dans le README.md. Ne modifie jamais besoin.md.
+Quand tu as terminé, écris exactement la ligne : FIN DU DÉVELOPPEMENT.

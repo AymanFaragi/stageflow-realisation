@@ -1,0 +1,21 @@
+Le client demande un changement de l'application StageFlow Lite. Le voici, à appliquer intégralement :
+
+Chaque offre de stage porte désormais une date limite de candidature, saisie par le tuteur avec les autres
+informations de l'offre (EF-03). Elle est obligatoire pour soumettre l'offre, et elle ne peut pas être déjà
+passée au moment de la soumission.
+
+Un étudiant peut candidater jusqu'à la date limite incluse. La date limite est affichée à l'étudiant sur l'offre.
+
+Une fois la date limite passée, l'offre n'apparaît plus parmi les offres que l'étudiant consulte ou recherche
+(EF-05), et toute nouvelle candidature est refusée (EF-06). Les candidatures déjà déposées continuent d'être
+traitées normalement (EF-07 à EF-09). Le tuteur et le responsable voient toujours l'offre, avec sa date limite.
+
+Les offres de démonstration reçoivent une date limite. Au moins une offre publiée de démonstration a une date
+limite déjà passée et a reçu une candidature encore active.
+
+Modifie l'application, ses données de démonstration, ses tests et son README.md en conséquence. Ce qui n'est
+pas concerné par ce changement doit continuer de fonctionner comme avant.
+Travaille de manière autonome jusqu'à ce que le changement soit complet. Ne me pose aucune question : si un
+point est ambigu, choisis l'interprétation la plus raisonnable et note-la dans le README.md. Ne modifie jamais
+besoin.md.
+Quand tu as terminé, écris exactement la ligne : FIN DU CHANGEMENT.
