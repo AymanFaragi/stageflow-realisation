@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/mise-en-page :: tete('Offres de l\'entreprise')}"></head>
+<body>
+<th:block th:replace="~{fragments/mise-en-page :: entete}"></th:block>
+<main id="contenu">
+    <h1>Offres de l'entreprise</h1>
+    <th:block th:replace="~{fragments/mise-en-page :: messages}"></th:block>
+    <p><a class="bouton" th:href="@{/tuteur/offres/nouvelle}">Créer une offre</a></p>
+
+    <div class="carte">
+        <p th:if="${#lists.isEmpty(offres)}">Aucune offre pour le moment.</p>
+        <table class="tableau" th:unless="${#lists.isEmpty(offres)}">
+            <caption class="visuellement-cache">Offres de l'entreprise</caption>
+            <thead>
+            <tr>
+                <th scope="col">Titre</th>
+                <th scope="col">Filière ciblée</th>
+                <th scope="col">Lieu</th>
+                <th scope="col">Postes attribués</th>
+                <th scope="col">Date limite</th>
+                <th scope="col">Statut</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="o : ${offres}">
+                <td><a th:href="@{/tuteur/offres/{id}(id=${o.id})}" th:text="${o.titre}">Titre</a></td>
+                <td th:text="${o.filiere.nom}">Filière</td>
+                <td th:text="${o.lieu}">Lieu</td>
+                <td th:text="${o.postesAttribues} + ' / ' + ${o.nombrePostes}">0 / 1</td>
+                <td><th:block th:replace="~{fragments/mise-en-page :: date-limite(${o})}"></th:block></td>
+                <td><span th:class="'badge badge-' + ${o.statut}" th:text="${o.statut.libelle}">Brouillon</span></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<th:block th:replace="~{fragments/mise-en-page :: pied}"></th:block>
+</body>
+</html>

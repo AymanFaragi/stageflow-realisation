@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/mise-en-page :: tete('Tableau de bord')}"></head>
+<body>
+<th:block th:replace="~{fragments/mise-en-page :: entete}"></th:block>
+<main id="contenu">
+    <h1>Tableau de bord – <span th:text="${tableau.filiere.nom}">Filière</span></h1>
+    <th:block th:replace="~{fragments/mise-en-page :: messages}"></th:block>
+
+    <section aria-labelledby="titre-indicateurs">
+        <h2 id="titre-indicateurs" class="visuellement-cache">Indicateurs clés</h2>
+        <div class="grille">
+            <div class="carte indicateur">
+                <span class="valeur" id="taux-placement"
+                      th:text="${#numbers.formatDecimal(tableau.tauxPlacement, 1, 1, 'COMMA')} + ' %'">0 %</span>
+                Taux de placement
+                <br><small th:text="${tableau.etudiantsPlaces} + ' étudiant(s) placé(s) sur ' + ${tableau.nombreEtudiants}">0 sur 0</small>
+            </div>
+            <div class="carte indicateur">
+                <span class="valeur" id="total-offres" th:text="${tableau.totalOffres}">0</span>
+                Offres de la filière
+            </div>
+            <div class="carte indicateur">
+                <span class="valeur" id="total-candidatures" th:text="${tableau.totalCandidatures}">0</span>
+                Candidatures reçues
+            </div>
+        </div>
+    </section>
+
+    <section class="carte" aria-labelledby="titre-offres-statut">
+        <h2 id="titre-offres-statut">Offres par statut</h2>
+        <table class="tableau">
+            <caption class="visuellement-cache">Nombre d'offres de la filière par statut</caption>
+            <thead><tr><th scope="col">Statut</th><th scope="col">Nombre d'offres</th></tr></thead>
+            <tbody>
+            <tr th:each="s : ${statutsOffre}">
+                <th scope="row">
+                    <a th:href="@{/responsable/offres(statut=${s})}" th:text="${s.libelle}">Statut</a>
+                </th>
+                <td th:id="'offres-' + ${s}" th:text="${tableau.offresParStatut.get(s)}">0</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="carte" aria-labelledby="titre-candidatures-statut">
+        <h2 id="titre-candidatures-statut">Candidatures par statut</h2>
+        <table class="tableau">
+            <caption class="visuellement-cache">Nombre de candidatures par statut</caption>
+            <thead><tr><th scope="col">Statut</th><th scope="col">Nombre de candidatures</th></tr></thead>
+            <tbody>
+            <tr th:each="e : ${tableau.candidaturesParStatut}">
+                <th scope="row" th:text="${e.key.libelle}">Statut</th>
+                <td th:text="${e.value}">0</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+<th:block th:replace="~{fragments/mise-en-page :: pied}"></th:block>
+</body>
+</html>

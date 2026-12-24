@@ -61,10 +61,10 @@ Autres mesures : 96 tests pour A1, 127 pour A2 et 391 pour B, tous réussis ; 2 
 
 ## Demande de changement C-01 (recette/v1.1)
 
-- **A1 :** copie `stageflow-oneshot-AF-C01`, branche `changement/C-01`, un seul message (`experience-a/consigne-changement.txt`).
-  Détail dans `experience-a/fiche-changement-AF.md`. Code commité par AF tel que produit par l'agent : `7cd2e02`.
+- **A1 :** copie `stageflow-oneshot-AF-C01`, branche `changement/C-01`, un seul message (`oneshots/experience-a/consigne-changement.txt`).
+  Détail dans `oneshots/experience-a/fiche-changement-AF.md`. Code commité par AF tel que produit par l'agent : `7cd2e02`.
 - **A2 :** copie `stageflow-oneshot-AQ-C01`, branche `changement/C-01`, même message, même protocole. Détail dans
-  `experience-a/fiche-changement-AQ.md`. Code commité par AQ tel que produit par l'agent : `cc46dd4` (127 → 150 tests).
+  `oneshots/experience-a/fiche-changement-AQ.md`. Code commité par AQ tel que produit par l'agent : `cc46dd4` (127 → 150 tests).
   Tests (150) et recette (20 / 20) relancés aussi sur le poste d'AF, avec les mêmes résultats.
 - **B :** `/etape changement`, puis US-09 ; commits `888a677`, `6f026a6`, `f567709`. Détail dans `suivi-methode-B.md`.
 - **Recette :** `recette.py` avec `CHG=1` remplit la date limite (aujourd'hui + 30 jours) à chaque création d'offre,

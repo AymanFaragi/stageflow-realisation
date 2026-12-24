@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Ma candidature')}"></head>
+<body>
+<th:block th:replace="~{fragments/layout :: entete}"></th:block>
+<main id="contenu" class="contenu" tabindex="-1">
+    <p><a th:href="@{/etudiant/candidatures}">← Mes candidatures</a></p>
+    <h1 th:text="'Candidature : ' + ${candidature.offre.titre}">Candidature</h1>
+    <th:block th:replace="~{fragments/layout :: messages}"></th:block>
+
+    <dl class="details">
+        <dt>Entreprise</dt>
+        <dd th:text="${candidature.offre.entreprise.nom}">Entreprise</dd>
+        <dt>Lieu</dt>
+        <dd th:text="${candidature.offre.lieu}">Lieu</dd>
+        <dt>Date limite de candidature</dt>
+        <dd><th:block th:replace="~{fragments/offre :: dateLimite(${candidature.offre})}"></th:block></dd>
+        <dt>Déposée le</dt>
+        <dd th:text="${@dates.format(candidature.dateDepot)}">date</dd>
+        <dt>Statut</dt>
+        <dd><span class="statut" th:classappend="${'statut-' + #strings.toLowerCase(candidature.statut.name())}"
+                  th:text="${candidature.statut.libelle}" id="statut-candidature">Statut</span></dd>
+    </dl>
+
+    <h2>Lettre de motivation</h2>
+    <p class="texte-long" th:text="${candidature.lettreMotivation}">Lettre</p>
+
+    <div class="actions">
+        <form th:if="${candidature.statut.name() == 'RETENUE'}"
+              th:action="@{/etudiant/candidatures/{id}/accepter(id=${candidature.id})}" method="post" class="en-ligne">
+            <button type="submit" class="bouton">Accepter ce stage</button>
+        </form>
+        <form th:if="${candidature.statut.name() == 'SOUMISE' or candidature.statut.name() == 'EN_ETUDE'}"
+              th:action="@{/etudiant/candidatures/{id}/retirer(id=${candidature.id})}" method="post" class="en-ligne">
+            <button type="submit" class="bouton bouton-danger">Retirer ma candidature</button>
+        </form>
+    </div>
+    <p th:if="${candidature.statut.name() == 'RETENUE'}" class="aide">
+        Accepter ce stage retirera automatiquement vos autres candidatures actives.
+    </p>
+
+    <th:block th:replace="~{fragments/layout :: historique(${historique})}"></th:block>
+</main>
+<th:block th:replace="~{fragments/layout :: pied}"></th:block>
+</body>
+</html>

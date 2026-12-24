@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/mise-en-page :: tete(${offre.titre})}"></head>
+<body>
+<th:block th:replace="~{fragments/mise-en-page :: entete}"></th:block>
+<main id="contenu">
+    <p><a th:href="@{/tuteur/offres}">← Offres de l'entreprise</a></p>
+    <h1 th:text="${offre.titre}">Titre</h1>
+    <th:block th:replace="~{fragments/mise-en-page :: messages}"></th:block>
+
+    <div th:if="${offre.statut.name() == 'BROUILLON' and offre.dernierMotifRefus != null}" class="alerte alerte-erreur" role="note">
+        <strong>Offre refusée par le responsable de filière.</strong>
+        Motif : <span th:text="${offre.dernierMotifRefus}">motif</span>
+    </div>
+
+    <section class="carte" aria-labelledby="titre-offre">
+        <h2 id="titre-offre">Offre</h2>
+        <dl class="details">
+            <dt>Statut</dt><dd><span th:class="'badge badge-' + ${offre.statut}" th:text="${offre.statut.libelle}">Brouillon</span></dd>
+            <dt>Filière ciblée</dt><dd th:text="${offre.filiere.nom}">Filière</dd>
+            <dt>Lieu</dt><dd th:text="${offre.lieu}">Lieu</dd>
+            <dt>Durée</dt><dd th:text="${offre.dureeSemaines} + ' semaines'">12</dd>
+            <dt>Postes</dt><dd th:text="${offre.postesAttribues} + ' attribué(s) sur ' + ${offre.nombrePostes}">0 / 1</dd>
+            <dt>Créée par</dt><dd th:text="${offre.createur.nomComplet}">Tuteur</dd>
+        </dl>
+        <p class="texte-long" th:text="${offre.description}">Description</p>
+        <div class="actions" th:if="${offre.statut.name() == 'BROUILLON'}">
+            <a class="bouton bouton-secondaire" th:href="@{/tuteur/offres/{id}/modifier(id=${offre.id})}">Modifier</a>
+            <form th:action="@{/tuteur/offres/{id}/soumettre(id=${offre.id})}" method="post">
+                <button type="submit" class="bouton">Soumettre au responsable</button>
+            </form>
+        </div>
+    </section>
+
+    <section class="carte" aria-labelledby="titre-candidatures">
+        <h2 id="titre-candidatures">Candidatures reçues</h2>
+        <p th:if="${#lists.isEmpty(candidatures)}">Aucune candidature reçue.</p>
+        <table class="tableau" th:unless="${#lists.isEmpty(candidatures)}">
+            <caption class="visuellement-cache">Candidatures reçues pour cette offre</caption>
+            <thead>
+            <tr>
+                <th scope="col">Étudiant</th>
+                <th scope="col">Date</th>
+                <th scope="col">Statut</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="c : ${candidatures}">
+                <td><a th:href="@{/tuteur/candidatures/{id}(id=${c.id})}" th:text="${c.etudiant.nomComplet}">Étudiant</a></td>
+                <td th:text="${#temporals.format(c.dateCandidature, 'dd/MM/yyyy')}">date</td>
+                <td><span th:class="'badge badge-' + ${c.statut}" th:text="${c.statut.libelle}">Soumise</span></td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <th:block th:replace="~{fragments/mise-en-page :: historique(${historique})}"></th:block>
+</main>
+<th:block th:replace="~{fragments/mise-en-page :: pied}"></th:block>
+</body>
+</html>

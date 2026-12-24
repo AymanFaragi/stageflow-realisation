@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/mise-en-page :: tete('Offres de ma filière')}"></head>
+<body>
+<th:block th:replace="~{fragments/mise-en-page :: entete}"></th:block>
+<main id="contenu">
+    <h1>Offres publiées – <span th:text="${filiere.nom}">Filière</span></h1>
+    <th:block th:replace="~{fragments/mise-en-page :: messages}"></th:block>
+
+    <section class="carte" aria-labelledby="titre-recherche">
+        <h2 id="titre-recherche">Rechercher</h2>
+        <form class="recherche" th:action="@{/etudiant/offres}" method="get" role="search">
+            <div class="champ">
+                <label for="motCle">Mot-clé</label>
+                <input type="text" id="motCle" name="motCle" th:value="${motCle}" placeholder="ex. Java, comptabilité">
+            </div>
+            <div class="champ">
+                <label for="lieu">Lieu</label>
+                <input type="text" id="lieu" name="lieu" th:value="${lieu}" placeholder="ex. Lyon">
+            </div>
+            <div class="actions">
+                <button type="submit" class="bouton">Rechercher</button>
+                <a class="bouton bouton-secondaire" th:href="@{/etudiant/offres}">Réinitialiser</a>
+            </div>
+        </form>
+    </section>
+
+    <p role="status" th:text="${#lists.size(offres)} + ' offre(s) trouvée(s)'">0 offre(s)</p>
+
+    <ul class="liste-offres">
+        <li class="carte" th:each="o : ${offres}">
+            <h2><a th:href="@{/etudiant/offres/{id}(id=${o.id})}" th:text="${o.titre}">Titre</a></h2>
+            <p class="meta">
+                <span th:text="${o.entreprise.nom}">Entreprise</span> ·
+                <span th:text="${o.lieu}">Lieu</span> ·
+                <span th:text="${o.dureeSemaines} + ' semaines'">12 semaines</span> ·
+                <span th:text="${o.postesRestants} + ' poste(s) disponible(s)'">1 poste</span>
+            </p>
+            <p th:text="${#strings.abbreviate(o.description, 220)}">Description</p>
+            <p th:if="${offresCandidatees.contains(o.id)}"><span class="badge">Vous avez candidaté</span></p>
+        </li>
+    </ul>
+</main>
+<th:block th:replace="~{fragments/mise-en-page :: pied}"></th:block>
+</body>
+</html>

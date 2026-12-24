@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/mise-en-page :: tete('Requête refusée')}"></head>
+<body>
+<th:block th:replace="~{fragments/mise-en-page :: entete}"></th:block>
+<main id="contenu">
+    <div class="carte">
+        <h1>Requête refusée</h1>
+        <p th:text="${message} ?: 'La requête ne peut pas être traitée.'">La requête ne peut pas être traitée.</p>
+        <p><a th:href="@{/}">Retour à l’accueil</a></p>
+    </div>
+</main>
+<th:block th:replace="~{fragments/mise-en-page :: pied}"></th:block>
+</body>
+</html>

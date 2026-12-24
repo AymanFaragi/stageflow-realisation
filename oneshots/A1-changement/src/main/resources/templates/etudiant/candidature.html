@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/mise-en-page :: tete('Ma candidature')}"></head>
+<body>
+<th:block th:replace="~{fragments/mise-en-page :: entete}"></th:block>
+<main id="contenu">
+    <p><a th:href="@{/etudiant/candidatures}">← Mes candidatures</a></p>
+    <h1>Candidature – <span th:text="${candidature.offre.titre}">Offre</span></h1>
+    <th:block th:replace="~{fragments/mise-en-page :: messages}"></th:block>
+
+    <section class="carte" aria-labelledby="titre-detail">
+        <h2 id="titre-detail">Détail</h2>
+        <dl class="details">
+            <dt>Offre</dt>
+            <dd><a th:href="@{/etudiant/offres/{id}(id=${candidature.offre.id})}" th:text="${candidature.offre.titre}">Offre</a></dd>
+            <dt>Entreprise</dt><dd th:text="${candidature.offre.entreprise.nom}">Entreprise</dd>
+            <dt>Lieu</dt><dd th:text="${candidature.offre.lieu}">Lieu</dd>
+            <dt>Date limite de candidature</dt><dd><th:block th:replace="~{fragments/mise-en-page :: date-limite(${candidature.offre})}"></th:block></dd>
+            <dt>Déposée le</dt><dd th:text="${#temporals.format(candidature.dateCandidature, 'dd/MM/yyyy HH:mm')}">date</dd>
+            <dt>Statut</dt>
+            <dd><span th:class="'badge badge-' + ${candidature.statut}" th:text="${candidature.statut.libelle}">Soumise</span></dd>
+        </dl>
+        <h3>Lettre de motivation</h3>
+        <p class="texte-long" th:text="${candidature.lettreMotivation}">Lettre</p>
+
+        <div class="actions">
+            <form th:if="${candidature.statut.name() == 'RETENUE'}"
+                  th:action="@{/etudiant/candidatures/{id}/accepter(id=${candidature.id})}" method="post">
+                <button type="submit" class="bouton">Accepter ce stage</button>
+            </form>
+            <form th:if="${candidature.statut.name() == 'SOUMISE' or candidature.statut.name() == 'EN_ETUDE'}"
+                  th:action="@{/etudiant/candidatures/{id}/retirer(id=${candidature.id})}" method="post">
+                <button type="submit" class="bouton bouton-danger">Retirer ma candidature</button>
+            </form>
+        </div>
+        <p th:if="${candidature.statut.name() == 'RETENUE'}" class="alerte alerte-info">
+            Accepter ce stage retirera automatiquement vos autres candidatures actives.
+        </p>
+    </section>
+
+    <th:block th:replace="~{fragments/mise-en-page :: historique(${historique})}"></th:block>
+</main>
+<th:block th:replace="~{fragments/mise-en-page :: pied}"></th:block>
+</body>
+</html>

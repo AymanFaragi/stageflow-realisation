@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Candidature')}"></head>
+<body>
+<th:block th:replace="~{fragments/layout :: entete}"></th:block>
+<main id="contenu" class="contenu" tabindex="-1">
+    <p><a th:href="@{/tuteur/offres/{id}(id=${candidature.offre.id})}"
+          th:text="'← ' + ${candidature.offre.titre}">← Offre</a></p>
+    <h1 th:text="'Candidature de ' + ${candidature.etudiant.nomComplet}">Candidature</h1>
+    <th:block th:replace="~{fragments/layout :: messages}"></th:block>
+
+    <dl class="details">
+        <dt>Offre</dt>
+        <dd th:text="${candidature.offre.titre}">Offre</dd>
+        <dt>Filière de l'étudiant</dt>
+        <dd th:text="${candidature.etudiant.filiere.nom}">Filière</dd>
+        <dt>Déposée le</dt>
+        <dd th:text="${@dates.format(candidature.dateDepot)}">date</dd>
+        <dt>Statut</dt>
+        <dd><span class="statut" th:classappend="${'statut-' + #strings.toLowerCase(candidature.statut.name())}"
+                  th:text="${candidature.statut.libelle}">Statut</span></dd>
+    </dl>
+
+    <h2>Lettre de motivation</h2>
+    <p class="texte-long" th:text="${candidature.lettreMotivation}">Lettre</p>
+
+    <div class="actions">
+        <form th:if="${candidature.statut.name() == 'SOUMISE'}"
+              th:action="@{/tuteur/candidatures/{id}/en-etude(id=${candidature.id})}" method="post" class="en-ligne">
+            <button type="submit" class="bouton">Passer en étude</button>
+        </form>
+        <th:block th:if="${candidature.statut.name() == 'EN_ETUDE'}">
+            <form th:action="@{/tuteur/candidatures/{id}/retenir(id=${candidature.id})}" method="post" class="en-ligne">
+                <button type="submit" class="bouton">Retenir</button>
+            </form>
+            <form th:action="@{/tuteur/candidatures/{id}/refuser(id=${candidature.id})}" method="post" class="en-ligne">
+                <button type="submit" class="bouton bouton-danger">Refuser</button>
+            </form>
+        </th:block>
+    </div>
+
+    <th:block th:replace="~{fragments/layout :: historique(${historique})}"></th:block>
+</main>
+<th:block th:replace="~{fragments/layout :: pied}"></th:block>
+</body>
+</html>

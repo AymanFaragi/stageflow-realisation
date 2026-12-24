@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Tableau de bord')}"></head>
+<body>
+<th:block th:replace="~{fragments/layout :: entete}"></th:block>
+<main id="contenu" class="contenu" tabindex="-1">
+    <h1 th:text="'Tableau de bord – ' + ${filiere.nom}">Tableau de bord</h1>
+
+    <div class="indicateurs">
+        <section class="indicateur" aria-labelledby="ind-offres">
+            <h2 id="ind-offres">Offres</h2>
+            <p class="valeur" th:text="${tableau.totalOffres}">0</p>
+        </section>
+        <section class="indicateur" aria-labelledby="ind-candidatures">
+            <h2 id="ind-candidatures">Candidatures</h2>
+            <p class="valeur" th:text="${tableau.totalCandidatures}" id="nombre-candidatures">0</p>
+        </section>
+        <section class="indicateur" aria-labelledby="ind-placement">
+            <h2 id="ind-placement">Taux de placement</h2>
+            <p class="valeur" id="taux-placement"
+               th:text="${#numbers.formatDecimal(tableau.tauxPlacement(), 1, 1, 'COMMA')} + ' %'">0 %</p>
+            <p th:text="${tableau.etudiantsPlaces} + ' étudiant(s) placé(s) sur ' + ${tableau.nombreEtudiants}">0 sur 0</p>
+        </section>
+    </div>
+
+    <div class="deux-colonnes">
+        <table class="tableau">
+            <caption>Offres par statut</caption>
+            <thead><tr><th scope="col">Statut</th><th scope="col">Nombre</th></tr></thead>
+            <tbody>
+            <tr th:each="s : ${statutsOffre}">
+                <th scope="row" th:text="${s.libelle}">Statut</th>
+                <td th:text="${tableau.offresParStatut.get(s)}" th:id="'offres-' + ${#strings.toLowerCase(s.name())}">0</td>
+            </tr>
+            </tbody>
+        </table>
+        <table class="tableau">
+            <caption>Candidatures par statut</caption>
+            <thead><tr><th scope="col">Statut</th><th scope="col">Nombre</th></tr></thead>
+            <tbody>
+            <tr th:each="s : ${statutsCandidature}">
+                <th scope="row" th:text="${s.libelle}">Statut</th>
+                <td th:text="${tableau.candidaturesParStatut.get(s)}">0</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: pied}"></th:block>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${offre.titre})}"></head>
+<body>
+<th:block th:replace="~{fragments/layout :: entete}"></th:block>
+<main id="contenu" class="contenu" tabindex="-1">
+    <p><a th:href="@{/etudiant/offres}">← Offres de stage</a></p>
+    <h1 th:text="${offre.titre}">Titre</h1>
+    <th:block th:replace="~{fragments/layout :: messages}"></th:block>
+
+    <th:block th:replace="~{fragments/offre :: details(${offre})}"></th:block>
+
+    <section aria-labelledby="titre-candidature" class="encadre">
+        <h2 id="titre-candidature">Ma candidature</h2>
+        <p th:if="${candidature != null}">
+            Vous avez déjà candidaté à cette offre (statut :
+            <strong th:text="${candidature.statut.libelle}">statut</strong>).
+            <a th:href="@{/etudiant/candidatures/{id}(id=${candidature.id})}">Voir ma candidature</a>
+        </p>
+        <p th:if="${candidature == null and offre.dateLimite != null}" class="aide">
+            Vous pouvez candidater jusqu'au
+            <strong th:text="${@dates.jour(offre.dateLimite)}">31/01/2027</strong> inclus.
+        </p>
+        <form th:if="${candidature == null}" th:action="@{/etudiant/offres/{id}/candidater(id=${offre.id})}"
+              method="post" class="formulaire" th:object="${candidatureForm}">
+            <div th:if="${#fields.hasGlobalErrors()}" class="message message-erreur" role="alert">
+                <p th:each="e : ${#fields.globalErrors()}" th:text="${e}">Erreur</p>
+            </div>
+            <div class="champ">
+                <label for="lettreMotivation">Lettre de motivation <span aria-hidden="true">*</span></label>
+                <textarea id="lettreMotivation" th:field="*{lettreMotivation}" rows="10" maxlength="5000" required
+                          th:attr="aria-invalid=${#fields.hasErrors('lettreMotivation')},aria-describedby=${#fields.hasErrors('lettreMotivation')} ? 'erreur-lettre' : null"></textarea>
+                <p th:if="${#fields.hasErrors('lettreMotivation')}" id="erreur-lettre" class="erreur-champ"
+                   role="alert" th:errors="*{lettreMotivation}">Erreur</p>
+            </div>
+            <button type="submit" class="bouton">Envoyer ma candidature</button>
+        </form>
+    </section>
+</main>
+<th:block th:replace="~{fragments/layout :: pied}"></th:block>
+</body>
+</html>

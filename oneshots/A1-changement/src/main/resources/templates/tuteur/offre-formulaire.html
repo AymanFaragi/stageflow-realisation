@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/mise-en-page :: tete(${offre == null ? 'Nouvelle offre' : 'Modifier l''offre'})}"></head>
+<body>
+<th:block th:replace="~{fragments/mise-en-page :: entete}"></th:block>
+<main id="contenu">
+    <p>
+        <a th:if="${offre == null}" th:href="@{/tuteur/offres}">← Offres de l'entreprise</a>
+        <a th:if="${offre != null}" th:href="@{/tuteur/offres/{id}(id=${offre.id})}">← Retour à l'offre</a>
+    </p>
+    <h1 th:text="${offre == null ? 'Nouvelle offre' : 'Modifier l''offre'}">Nouvelle offre</h1>
+    <th:block th:replace="~{fragments/mise-en-page :: messages}"></th:block>
+    <div th:if="${#fields.hasErrors('${offreForm.*}')}" class="alerte alerte-erreur" role="alert">
+        Le formulaire contient des erreurs : corrigez les champs signalés.
+    </div>
+
+    <div class="carte">
+        <form class="formulaire" method="post" th:object="${offreForm}"
+              th:action="${offre == null} ? @{/tuteur/offres} : @{/tuteur/offres/{id}(id=${offre.id})}">
+            <div class="champ">
+                <label for="titre">Titre</label>
+                <input type="text" th:field="*{titre}" maxlength="150" required
+                       th:attr="aria-invalid=${#fields.hasErrors('titre')}">
+                <span class="erreur-champ" th:if="${#fields.hasErrors('titre')}" th:errors="*{titre}"></span>
+            </div>
+            <div class="champ">
+                <label for="description">Description</label>
+                <textarea th:field="*{description}" maxlength="5000" required
+                          th:attr="aria-invalid=${#fields.hasErrors('description')}"></textarea>
+                <span class="erreur-champ" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></span>
+            </div>
+            <div class="champ">
+                <label for="filiereId">Filière ciblée</label>
+                <select th:field="*{filiereId}" required th:attr="aria-invalid=${#fields.hasErrors('filiereId')}">
+                    <option value="">— Choisir une filière —</option>
+                    <option th:each="f : ${filieres}" th:value="${f.id}" th:text="${f.nom}">Filière</option>
+                </select>
+                <span class="erreur-champ" th:if="${#fields.hasErrors('filiereId')}" th:errors="*{filiereId}"></span>
+            </div>
+            <div class="champ">
+                <label for="dureeSemaines">Durée (en semaines)</label>
+                <input type="number" th:field="*{dureeSemaines}" min="1" max="52" required
+                       th:attr="aria-invalid=${#fields.hasErrors('dureeSemaines')}">
+                <span class="erreur-champ" th:if="${#fields.hasErrors('dureeSemaines')}" th:errors="*{dureeSemaines}"></span>
+            </div>
+            <div class="champ">
+                <label for="lieu">Lieu</label>
+                <input type="text" th:field="*{lieu}" maxlength="120" required
+                       th:attr="aria-invalid=${#fields.hasErrors('lieu')}">
+                <span class="erreur-champ" th:if="${#fields.hasErrors('lieu')}" th:errors="*{lieu}"></span>
+            </div>
+            <div class="champ">
+                <label for="nombrePostes">Nombre de postes</label>
+                <input type="number" th:field="*{nombrePostes}" min="1" max="50" required
+                       th:attr="aria-invalid=${#fields.hasErrors('nombrePostes')}">
+                <span class="erreur-champ" th:if="${#fields.hasErrors('nombrePostes')}" th:errors="*{nombrePostes}"></span>
+            </div>
+            <div class="champ">
+                <label for="dateLimite">Date limite de candidature</label>
+                <span class="aide" id="aide-date-limite">Les étudiants peuvent candidater jusqu'à cette date incluse.
+                    Obligatoire pour soumettre l'offre, et elle ne doit pas être déjà passée à la soumission.</span>
+                <input type="date" th:field="*{dateLimite}" aria-describedby="aide-date-limite"
+                       th:attr="aria-invalid=${#fields.hasErrors('dateLimite')}">
+                <span class="erreur-champ" th:if="${#fields.hasErrors('dateLimite')}" th:errors="*{dateLimite}"></span>
+            </div>
+            <p class="aide">L'offre est enregistrée en brouillon ; vous la soumettrez ensuite au responsable de filière.</p>
+            <div>
+                <button type="submit" class="bouton">Enregistrer le brouillon</button>
+            </div>
+        </form>
+    </div>
+</main>
+<th:block th:replace="~{fragments/mise-en-page :: pied}"></th:block>
+</body>
+</html>

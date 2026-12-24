@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${offre.titre})}"></head>
+<body>
+<th:block th:replace="~{fragments/layout :: entete}"></th:block>
+<main id="contenu" class="contenu" tabindex="-1">
+    <p><a th:href="@{/responsable/offres}">← Offres de la filière</a></p>
+    <h1 th:text="${offre.titre}">Titre</h1>
+    <th:block th:replace="~{fragments/layout :: messages}"></th:block>
+
+    <th:block th:replace="~{fragments/offre :: details(${offre})}"></th:block>
+
+    <div th:if="${offre.motifRefus != null}" class="message message-erreur" role="note">
+        Dernier motif de refus : <span th:text="${offre.motifRefus}">motif</span>
+    </div>
+
+    <section th:if="${offre.statut.name() == 'SOUMISE'}" aria-labelledby="titre-validation" class="encadre">
+        <h2 id="titre-validation">Validation de l'offre</h2>
+        <form th:action="@{/responsable/offres/{id}/publier(id=${offre.id})}" method="post">
+            <button type="submit" class="bouton">Publier l'offre</button>
+        </form>
+        <form th:action="@{/responsable/offres/{id}/refuser(id=${offre.id})}" method="post" class="formulaire"
+              th:object="${refusForm}">
+            <div class="champ">
+                <label for="motif">Motif du refus <span aria-hidden="true">*</span></label>
+                <textarea id="motif" th:field="*{motif}" rows="3" maxlength="1000" required
+                          th:attr="aria-invalid=${#fields.hasErrors('motif')},aria-describedby=${#fields.hasErrors('motif')} ? 'erreur-motif' : null"></textarea>
+                <p th:if="${#fields.hasErrors('motif')}" id="erreur-motif" class="erreur-champ" role="alert"
+                   th:errors="*{motif}">Erreur</p>
+            </div>
+            <button type="submit" class="bouton bouton-danger">Refuser l'offre</button>
+        </form>
+    </section>
+
+    <th:block th:replace="~{fragments/layout :: historique(${historique})}"></th:block>
+</main>
+<th:block th:replace="~{fragments/layout :: pied}"></th:block>
+</body>
+</html>

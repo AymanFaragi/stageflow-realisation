@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Offres de stage')}"></head>
+<body>
+<th:block th:replace="~{fragments/layout :: entete}"></th:block>
+<main id="contenu" class="contenu" tabindex="-1">
+    <h1 th:text="'Offres de stage – ' + ${filiere.nom}">Offres de stage</h1>
+    <th:block th:replace="~{fragments/layout :: messages}"></th:block>
+
+    <form th:action="@{/etudiant/offres}" method="get" class="recherche" role="search">
+        <div class="champ">
+            <label for="motCle">Mot-clé</label>
+            <input type="search" id="motCle" name="motCle" th:value="${motCle}" placeholder="ex. Java">
+        </div>
+        <div class="champ">
+            <label for="lieu">Lieu</label>
+            <input type="search" id="lieu" name="lieu" th:value="${lieu}" placeholder="ex. Lyon">
+        </div>
+        <button type="submit" class="bouton">Rechercher</button>
+        <a class="bouton bouton-secondaire" th:href="@{/etudiant/offres}">Réinitialiser</a>
+    </form>
+
+    <p role="status" th:text="${#lists.size(offres)} + ' offre(s) publiée(s) trouvée(s).'">0 offre</p>
+    <ul class="cartes">
+        <li class="carte" th:each="o : ${offres}">
+            <h2><a th:href="@{/etudiant/offres/{id}(id=${o.id})}" th:text="${o.titre}">Titre</a></h2>
+            <p class="meta">
+                <span th:text="${o.entreprise.nom}">Entreprise</span> ·
+                <span th:text="${o.lieu}">Lieu</span> ·
+                <span th:text="${o.dureeSemaines} + ' semaine(s)'">12 semaines</span> ·
+                <span th:text="${o.postesRestants} + ' poste(s) disponible(s)'">1 poste</span> ·
+                <span>Candidature jusqu'au
+                    <time th:datetime="${o.dateLimite}" th:text="${@dates.jour(o.dateLimite)}">31/01/2027</time>
+                    inclus</span>
+            </p>
+        </li>
+    </ul>
+</main>
+<th:block th:replace="~{fragments/layout :: pied}"></th:block>
+</body>
+</html>

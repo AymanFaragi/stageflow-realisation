@@ -1,17 +1,18 @@
 # StageFlow Lite : contenu du dépôt
 
-La branche principale contient l'approche B (la méthode), avec son code à la racine, et les éléments communs.
-
-| Élément | Où |
+| Dossier ou fichier | Contenu |
 |---|---|
-| Approche B | racine, `sprints/`, `.claude/skills/etape/` ; version livrée : tag `methode/v1.0` |
-| Documents de B | `projet.md`, `specification.md`, `donnees.md`, `architecture.md`, `validations.md` |
-| Lancer et tester B, comptes de démonstration | `projet.md` § 4 et `donnees.md` § 6 |
-| Approche A, deux exécutions du prompt unique | tags `oneshot/run-AF` (A1) et `oneshot/run-AQ` (A2) |
-| Consignes, conversations et fiches de A | `experience-a/` |
-| Cahier de recette et ses résultats | `recette.md` ; gelé aux tags `recette/v1` et `recette/v1.1` |
-| Demande de changement | `changement.md` ; dans B : US-09 ; dans A : branches `changement/A1` et `changement/A2` |
-| Mesures et comparaison | `comparaison/` |
-| Journal | `AI_LOG.md` |
+| `oneshots/` | **Approche A**, le prompt unique, envoyé deux fois |
+| `oneshots/A1/`, `oneshots/A2/` | Code livré par chaque exécution (tags `oneshot/run-AF` et `oneshot/run-AQ`) |
+| `oneshots/A1-changement/`, `oneshots/A2-changement/` | Les mêmes, après la demande de changement |
+| `oneshots/experience-a/` | Consignes, conversations et fiches de A |
+| `methode-B/` | **Approche B**, la méthode : code, documents, `sprints/`, `validations.md` et skill `.claude/skills/etape/` |
+| `recette.md` | Cahier de recette et ses résultats ; gelé aux tags `recette/v1` et `recette/v1.1` |
+| `changement.md` | Demande de changement |
+| `comparaison/` | Mesures et comparaison |
+| `AI_LOG.md` | Journal |
 
-Pour lancer A1 ou A2 : `git checkout oneshot/run-AF` ou `git checkout oneshot/run-AQ`, puis `./mvnw spring-boot:run`.
+`methode-B/` contient la version après la demande de changement (US-09). La version livrée avant est au tag `methode/v1.0`.
+
+Pour lancer une version : ouvrir son dossier, puis `./mvnw spring-boot:run`. Les comptes de démonstration sont dans
+le `README.md` de chaque version de A, et dans `methode-B/projet.md` § 4 et `methode-B/donnees.md` § 6 pour B.

@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/mise-en-page :: tete('Erreur')}"></head>
+<body>
+<th:block th:replace="~{fragments/mise-en-page :: entete}"></th:block>
+<main id="contenu">
+    <div class="carte">
+        <h1>Erreur</h1>
+        <p th:text="${message} ?: 'Une erreur inattendue est survenue.'">Une erreur inattendue est survenue.</p>
+        <p><a th:href="@{/}">Retour à l’accueil</a></p>
+    </div>
+</main>
+<th:block th:replace="~{fragments/mise-en-page :: pied}"></th:block>
+</body>
+</html>

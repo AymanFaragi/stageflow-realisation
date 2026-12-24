@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Offres de mon entreprise')}"></head>
+<body>
+<th:block th:replace="~{fragments/layout :: entete}"></th:block>
+<main id="contenu" class="contenu" tabindex="-1">
+    <h1>Offres de mon entreprise</h1>
+    <th:block th:replace="~{fragments/layout :: messages}"></th:block>
+    <p><a class="bouton" th:href="@{/tuteur/offres/nouvelle}">Créer une offre</a></p>
+    <p th:if="${#lists.isEmpty(offres)}">Aucune offre pour le moment.</p>
+    <table class="tableau" th:unless="${#lists.isEmpty(offres)}">
+        <caption class="visuellement-cache">Offres de l'entreprise</caption>
+        <thead>
+        <tr>
+            <th scope="col">Titre</th>
+            <th scope="col">Filière</th>
+            <th scope="col">Lieu</th>
+            <th scope="col">Postes attribués</th>
+            <th scope="col">Statut</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="o : ${offres}">
+            <td><a th:href="@{/tuteur/offres/{id}(id=${o.id})}" th:text="${o.titre}">Titre</a></td>
+            <td th:text="${o.filiere.nom}">Filière</td>
+            <td th:text="${o.lieu}">Lieu</td>
+            <td th:text="${o.postesAttribues} + ' / ' + ${o.nombrePostes}">0 / 1</td>
+            <td><span class="statut" th:classappend="${'statut-' + #strings.toLowerCase(o.statut.name())}"
+                      th:text="${o.statut.libelle}">Statut</span></td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+<th:block th:replace="~{fragments/layout :: pied}"></th:block>
+</body>
+</html>

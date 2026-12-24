@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${titrePage})}"></head>
+<body>
+<th:block th:replace="~{fragments/layout :: entete}"></th:block>
+<main id="contenu" class="contenu" tabindex="-1">
+    <h1 th:text="${titrePage}">Offre</h1>
+    <form method="post" class="formulaire" th:object="${offreForm}"
+          th:action="${offre == null} ? @{/tuteur/offres} : @{/tuteur/offres/{id}/modifier(id=${offre.id})}">
+        <div th:if="${#fields.hasErrors('*')}" class="message message-erreur" role="alert">
+            <p>Le formulaire contient des erreurs :</p>
+            <ul>
+                <li th:each="e : ${#fields.allErrors()}" th:text="${e}">Erreur</li>
+            </ul>
+        </div>
+        <div class="champ">
+            <label for="titre">Titre <span aria-hidden="true">*</span></label>
+            <input type="text" id="titre" th:field="*{titre}" required maxlength="150"
+                   th:attr="aria-invalid=${#fields.hasErrors('titre')}">
+        </div>
+        <div class="champ">
+            <label for="description">Description <span aria-hidden="true">*</span></label>
+            <textarea id="description" th:field="*{description}" rows="8" required maxlength="4000"
+                      th:attr="aria-invalid=${#fields.hasErrors('description')}"></textarea>
+        </div>
+        <div class="champ">
+            <label for="filiereId">Filière ciblée <span aria-hidden="true">*</span></label>
+            <select id="filiereId" th:field="*{filiereId}" required>
+                <option value="">— Choisir une filière —</option>
+                <option th:each="f : ${filieres}" th:value="${f.id}" th:text="${f.nom}">Filière</option>
+            </select>
+        </div>
+        <div class="champ">
+            <label for="dureeSemaines">Durée (en semaines) <span aria-hidden="true">*</span></label>
+            <input type="number" id="dureeSemaines" th:field="*{dureeSemaines}" min="1" max="52" required>
+        </div>
+        <div class="champ">
+            <label for="lieu">Lieu <span aria-hidden="true">*</span></label>
+            <input type="text" id="lieu" th:field="*{lieu}" required maxlength="120">
+        </div>
+        <div class="champ">
+            <label for="nombrePostes">Nombre de postes <span aria-hidden="true">*</span></label>
+            <input type="number" id="nombrePostes" th:field="*{nombrePostes}" min="1" max="50" required>
+        </div>
+        <div class="champ">
+            <label for="dateLimite">Date limite de candidature</label>
+            <input type="date" id="dateLimite" th:field="*{dateLimite}" aria-describedby="aide-date-limite"
+                   th:attr="aria-invalid=${#fields.hasErrors('dateLimite')}">
+            <p id="aide-date-limite" class="aide">
+                Les étudiants peuvent candidater jusqu'à cette date incluse. Facultative pour
+                enregistrer le brouillon, elle est obligatoire pour soumettre l'offre et ne doit pas être déjà passée.
+            </p>
+        </div>
+        <p class="aide">Les champs marqués d'un astérisque sont obligatoires. L'offre est enregistrée en brouillon.</p>
+        <div class="actions">
+            <button type="submit" class="bouton">Enregistrer</button>
+            <a class="bouton bouton-secondaire"
+               th:href="${offre == null} ? @{/tuteur/offres} : @{/tuteur/offres/{id}(id=${offre.id})}">Annuler</a>
+        </div>
+    </form>
+</main>
+<th:block th:replace="~{fragments/layout :: pied}"></th:block>
+</body>
+</html>
